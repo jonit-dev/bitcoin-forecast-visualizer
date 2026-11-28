@@ -2,7 +2,7 @@
   "metadata": {
     "source": "Farside Investors Bitcoin ETF Flow - All Data",
     "status": "available",
-    "fetchedAt": "2026-11-27T22:46:15.484Z",
+    "fetchedAt": "2026-11-28T21:47:23.048Z",
     "url": "https://farside.co.uk/bitcoin-etf-flow-all-data/",
     "fields": [
       "totalFlowUSDm",
@@ -23645,23 +23645,23 @@
       "latestSourceDate": "2026-11-27",
       "availableAfter": "2026-11-28T00:00:00.000Z",
       "metrics": {
-        "totalFlowUSDm": 0,
-        "totalFlowUSD": 0,
-        "cumulativeFlowUSDm": 51656.999999999935,
-        "cumulativeFlowUSD": 51656999999.99993,
-        "fundSumUSDm": 0,
+        "totalFlowUSDm": -389,
+        "totalFlowUSD": -389000000,
+        "cumulativeFlowUSDm": 51267.999999999935,
+        "cumulativeFlowUSD": 51267999999.99993,
+        "fundSumUSDm": -389,
         "fundFlowsUSDm": {
-          "IBIT": 0,
-          "FBTC": 0,
-          "BITB": 0,
-          "ARKB": 0,
+          "IBIT": -327.2,
+          "FBTC": -20.8,
+          "BITB": -12.3,
+          "ARKB": -5.7,
           "BTCO": 0,
           "EZBC": 0,
           "BRRR": 0,
           "HODL": 0,
           "BTCW": 0,
           "MSBT": 0,
-          "GBTC": 0,
+          "GBTC": -23,
           "BTC": 0
         }
       },
