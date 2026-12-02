@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "fetchedAt": "2026-12-01T04:45:39.299Z",
+    "fetchedAt": "2026-12-02T12:30:02.455Z",
     "rowCount": 682,
     "firstMonth": "1970-01",
     "lastMonth": "2026-10",
@@ -22,7 +22,7 @@
       "gold": "f20720f3413b3dd114cd116951516f0fab577ff8c91e102a3a92549582ea9608",
       "cpi": "c9be2d4909ffd28d91f07df5d113151b0fe7ba602144ee6fd453d3bc8426efde",
       "m2": "76f38c370c4d9d14d59a6b1190501d8af5abc073549791b6f3dda424634cfd09",
-      "gs10": "018e609eb98c52ec8d2cf0ea9f8e1450c24974c31cca455cc19717a77703af78"
+      "gs10": "8c689104d326b3d239b5cfd4af2c6e6843aee6f8cb50d9476447a0adeaf8157a"
     },
     "caveats": [
       "Monthly spot gold + FRED macro cache used by Gold long-horizon research and the causal Gold/M2 valuation anchor (src/lib/goldLongAnchor.ts).",
