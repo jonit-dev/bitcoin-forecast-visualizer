@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MarketBar } from '../workspace/MarketBar';
+import { useLiveQuote } from '../../lib/useLiveQuote';
 import { ForecastControls } from '../workspace/ForecastControls';
 import { MARKET_ASSETS } from '../../lib/marketForecast';
 
@@ -9,7 +10,7 @@ const assets = [{ id: 'btc' as const, label: 'Bitcoin', shortLabel: 'BTC', ticke
 
 describe('forecast workspace header', () => {
   it('navigates assets as a semantic tablist', () => {
-    const onChange = vi.fn(); render(<MarketBar assets={assets} activeId="btc" onChange={onChange} quoteDate="2026-07-10" status="current" quoteRefreshCount={0} />);
+    const onChange = vi.fn(); render(<MarketBar assets={assets} activeId="btc" onChange={onChange} quoteDate="2026-07-10" status="current" live={null} />);
     expect(screen.getAllByRole('tablist')).toHaveLength(1);
     const btc = screen.getByRole('tab', { name: 'BTC' }); expect(btc.getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(btc, { key: 'ArrowRight' }); expect(onChange).toHaveBeenCalledWith('sp500');
@@ -22,16 +23,19 @@ describe('forecast workspace header', () => {
     vi.stubGlobal('fetch', fetchMock);
     try {
       const props = { assets, activeId: 'btc' as const, onChange: vi.fn(), quoteDate: '2026-11-20', status: 'current' as const };
-      const { rerender } = render(<MarketBar {...props} quoteRefreshCount={0} />);
+      function LiveMarketBar({ refreshCount }: { refreshCount: number }) {
+        return <MarketBar {...props} live={useLiveQuote('btc', refreshCount)} />;
+      }
+      const { rerender } = render(<LiveMarketBar refreshCount={0} />);
       expect(await screen.findByText('$60,020.26')).toBeTruthy();
-      rerender(<MarketBar {...props} quoteRefreshCount={1} />);
+      rerender(<LiveMarketBar refreshCount={1} />);
       expect(await screen.findByText('$60,021.27')).toBeTruthy();
     } finally { vi.unstubAllGlobals(); }
   });
 
   it('keeps BTC first and exposes no standalone crisis tab', () => {
     const onChange = vi.fn();
-    render(<MarketBar assets={MARKET_ASSETS} activeId="btc" onChange={onChange} quoteDate="2026-07-15" status="fallback" quoteRefreshCount={0} />);
+    render(<MarketBar assets={MARKET_ASSETS} activeId="btc" onChange={onChange} quoteDate="2026-07-15" status="fallback" live={null} />);
 
     expect(screen.getByRole('tab', { name: 'BTC' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.queryByRole('tab', { name: 'Crisis' })).toBeNull();

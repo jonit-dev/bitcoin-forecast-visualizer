@@ -11,6 +11,7 @@ import {
 } from './lib/data';
 import { computeMVRVStats, computeMVRVZScoreSeries, loadMarketData, type ForecastAssetId, type MarketAssetId, type MarketData, type MarketDataStatus as DataStatus, type MVRVStats } from './lib/api';
 import { hydrateMarketData } from './lib/marketDataClient';
+import { useLiveQuote } from './lib/useLiveQuote';
 import { MarketDataStatus } from './components/MarketDataStatus';
 import { MarketBar } from './components/workspace/MarketBar';
 import { ForecastSummary } from './components/workspace/ForecastSummary';
@@ -167,6 +168,8 @@ export default function App() {
   const activeAsset = getMarketAssetConfig(activeAssetId);
   const marketData = marketDataByAsset[activeAssetId];
   const quoteDate = marketData.ohlcv.at(-1)!.date;
+  const liveQuote = useLiveQuote(activeAssetId, quoteRefreshCount);
+  const livePrice = liveQuote && liveQuote.time.slice(0, 10) > quoteDate ? liveQuote.price : undefined;
   const forecastResult = useMemo(
     () => buildMarketForecast(activeAssetId, marketData, horizon, CONFIDENCE_Z_SCORES[confidenceLevel]),
     [activeAssetId, marketData, horizon, confidenceLevel],
@@ -364,7 +367,7 @@ export default function App() {
     <div className="h-screen flex flex-col overflow-hidden bg-[#070806] text-zinc-50 font-sans selection:bg-amber-400/30">
       <a href="#forecast-workspace" className="skip-link">Skip to forecast workspace</a>
       <header className="workspace-header"><div className="brand"><span aria-hidden="true">₿</span><div><h1>Block Signal</h1><p>{activeAsset.subtitle}</p></div></div>
-        <MarketBar assets={MARKET_ASSETS} activeId={activeAssetId} onChange={setActiveAssetId} quoteDate={quoteDate} status={marketStatusByAsset[activeAssetId]} quoteRefreshCount={quoteRefreshCount} />
+        <MarketBar assets={MARKET_ASSETS} activeId={activeAssetId} onChange={setActiveAssetId} quoteDate={quoteDate} status={marketStatusByAsset[activeAssetId]} live={liveQuote} />
       </header>
 
       <main id="forecast-workspace" tabIndex={-1} className="flex-1 min-h-0 overflow-y-auto">
@@ -376,7 +379,7 @@ export default function App() {
           <ForecastControls horizon={horizon} options={HORIZON_OPTIONS} confidence={confidenceLevel} confidenceLabel={coefficientAwareCalibrationLabel(horizon, 'Interval Band', activeAssetId === 'btc' ? powerLawStabilitySummary.verdict : undefined, activeAssetId === 'btc' ? reliabilitySummary.coreAssumptions : undefined)} trustCopy={assetForecastTrustCopy(activeAssetId, horizon, activeAssetId === 'btc' ? powerLawStabilitySummary.verdict : undefined, activeAssetId === 'btc' ? reliabilitySummary.coreAssumptions : undefined)} busy={isRefreshing} onHorizon={setHorizon} onConfidence={(value) => setConfidenceLevel(value as keyof typeof CONFIDENCE_Z_SCORES)} onRefresh={handleRunForecast} />
           <ChartPanel title={activeAsset.chartTitle} subtitle={`${activeAsset.instrumentLabel}. Forecast auto-refreshes when horizon or interval changes.`} range={timeRange} onRange={setTimeRange} isPlaying={isPlaying} busy={isRefreshing} onPlayToggle={isPlaying ? handleStop : handlePlay} settingsTriggerRef={chartSettingsTriggerRef} settingsOpen={chartSettingsOpen} onOpenSettings={() => setChartSettingsOpen(true)} tall={crisisPaneVisible}>
             <div className="h-full w-full">
-              <ForecastChart data={activeDisplayData} showSMA={showSMA} showVolume={showVolume} showModelLine={showModelLine} showScenarios={showScenarios} showFloorLine={showFloorLine} showPeakLine={showPeakLine} showHeatmap={showHeatmap} heatmapData={heatmapData} showBuyZones={showBuyZones} showCycles={showCycles} buyZones={buyZoneSummary?.zones ?? []} timeRange={timeRange} playbackIndex={playbackIndex} mvrvData={mvrvZScoreData} showMVRV={showMVRV} showBitcoinOverlays={canShowBitcoinOverlays} probabilityForecast={adjustedProbabilityForecast} crisisHistory={crisisAssessment?.snapshot.oosHistory ?? null} crisisThresholds={crisisAssessment?.score.deploymentThresholds ?? null} showCrisis={showCrisisIndicator} crisisEventCount={crisisAssessment?.snapshot.events.count} showPastForecasts={showPastForecasts} pastForecasts={pastForecasts} />
+              <ForecastChart data={activeDisplayData} livePrice={livePrice} showSMA={showSMA} showVolume={showVolume} showModelLine={showModelLine} showScenarios={showScenarios} showFloorLine={showFloorLine} showPeakLine={showPeakLine} showHeatmap={showHeatmap} heatmapData={heatmapData} showBuyZones={showBuyZones} showCycles={showCycles} buyZones={buyZoneSummary?.zones ?? []} timeRange={timeRange} playbackIndex={playbackIndex} mvrvData={mvrvZScoreData} showMVRV={showMVRV} showBitcoinOverlays={canShowBitcoinOverlays} probabilityForecast={adjustedProbabilityForecast} crisisHistory={crisisAssessment?.snapshot.oosHistory ?? null} crisisThresholds={crisisAssessment?.score.deploymentThresholds ?? null} showCrisis={showCrisisIndicator} crisisEventCount={crisisAssessment?.snapshot.events.count} showPastForecasts={showPastForecasts} pastForecasts={pastForecasts} />
             </div>
           </ChartPanel>
         </div>

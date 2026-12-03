@@ -1,6 +1,7 @@
 import { REFRESH_SERIES, REPAIR_LOOKBACK_DAYS } from './assets';
 import { MarketQuoteRepository, type AssetRunResult, type D1Database } from './repository';
 import { fetchAssetCandles } from './sources';
+import { refreshSpotQuotes } from './spotQuotes';
 import { MAX_BACKFILL_DAYS, backfillWindowStart, repairWindowStart } from '../../../shared/market-continuity.mjs';
 
 export interface Env {
@@ -64,7 +65,7 @@ export async function runRefresh(env: Env, now = new Date(), fetcher: typeof fet
 }
 
 export default {
-  scheduled(_controller: unknown, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(runRefresh(env));
+  scheduled(controller: { cron: string }, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(controller.cron === '*/5 * * * *' ? refreshSpotQuotes(env.MARKET_QUOTES_DB) : runRefresh(env));
   },
 };
