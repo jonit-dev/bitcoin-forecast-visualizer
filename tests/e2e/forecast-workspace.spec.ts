@@ -15,12 +15,20 @@ test('refreshes the displayed daily anchor and forecast from newly available can
       : [];
     return route.fulfill({ json: { status: 'current', rows } });
   });
+  await page.route('**/api/quote?asset=btc', (route) => route.fulfill({ json: {
+    asset: 'btc', price: 122456, time: `${next}T12:00:00.000Z`,
+    candle: { date: next, open: 120000, high: 124000, low: 119000, close: 122456 },
+  } }));
   await page.goto('/');
   const market = page.getByRole('region', { name: 'Market selection' });
   await expect(market).toContainText(bundled.date);
+  const chart = page.getByRole('region', { name: 'Forecast chart' });
+  await expect(chart.getByText('Live candle')).toBeVisible();
+  await expect(chart).toContainText('122,456.00');
   await page.getByRole('button', { name: 'Refresh forecast' }).click();
   await expect(market).toContainText(next);
-  await expect(page.getByRole('region', { name: 'Forecast chart' })).toContainText('123,456.00');
+  await expect(chart).toContainText('123,456.00');
+  await expect(chart.getByText('Live candle')).toHaveCount(0);
 });
 
 for (const viewport of viewports) {

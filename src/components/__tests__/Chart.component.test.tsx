@@ -21,7 +21,6 @@ vi.mock('lightweight-charts', () => {
     CandlestickSeries: 'CandlestickSeries',
     HistogramSeries: 'HistogramSeries',
     LineSeries: 'LineSeries',
-    LineStyle: { Dashed: 2 },
     createSeriesMarkers: vi.fn((_series, markers) => {
       const markerApi = { initialMarkers: markers, setMarkers: vi.fn() };
       markerMocks.push(markerApi);
@@ -36,8 +35,6 @@ vi.mock('lightweight-charts', () => {
             seriesType,
             seriesOptions,
             setData: vi.fn(),
-            createPriceLine: vi.fn(() => ({})),
-            removePriceLine: vi.fn(),
             applyOptions: vi.fn(),
             attachPrimitive: vi.fn(),
             priceToCoordinate: vi.fn((value: number) => value),
@@ -107,10 +104,15 @@ afterEach(() => {
 });
 
 describe('ForecastChart component', () => {
-  it('plots the in-progress quote as a price line while keeping daily candles intact', () => {
-    renderChart({ livePrice: 117.25 });
-    expect(seriesMocks[0].createPriceLine).toHaveBeenCalledWith(expect.objectContaining({ price: 117.25, title: 'Live' }));
-    expect(seriesMocks[0].setData.mock.lastCall[0].at(-1)).toMatchObject({ time: '2024-01-03', close: 135 });
+  it('draws the in-progress OHLC candle on its date without a projected candle covering it', () => {
+    const liveCandle = { date: '2024-01-04', open: 135, high: 142, low: 111, close: 117.25 };
+    const chart = renderChart({ liveCandle });
+    const candles = seriesMocks[0].setData.mock.lastCall[0];
+    expect(candles.at(-2)).toMatchObject({ time: '2024-01-03', close: 135 });
+    expect(candles.at(-1)).toMatchObject({ time: '2024-01-04', open: 135, high: 142, low: 111, close: 117.25 });
+    expect(seriesMocks[4].setData.mock.lastCall[0].map((point: { time: string }) => point.time))
+      .toEqual(['2024-01-03', '2024-01-05']);
+    expect(chart.getByText('Live candle')).toBeTruthy();
   });
 
   it('should continue the model line through the forecast and keep sampled traces for the scenarios toggle', async () => {
