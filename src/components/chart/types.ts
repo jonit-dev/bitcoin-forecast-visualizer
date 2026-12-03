@@ -1,4 +1,5 @@
 import type { ISeriesApi } from 'lightweight-charts';
+import type { SpotCandle } from '../../../workers/market-quote-refresh/src/spotQuotes';
 import type { HeatmapCell } from '../../lib/data';
 import type { BuyZoneSpan } from '../../lib/buyZone';
 import type { CrisisHistoryPoint } from '../../lib/sp500CrisisModel';
@@ -15,7 +16,8 @@ export interface ProbabilityForecastSummary {
 
 export interface ForecastChartProps {
   data: any[];
-  livePrice?: number;
+  liveCandle?: SpotCandle;
+  liveCandleIsFresh?: boolean;
   showSMA: boolean;
   showVolume: boolean;
   showModelLine: boolean;
@@ -67,4 +69,5 @@ export interface LegendData {
   upper?: number;
   lower?: number;
   isForecast: boolean;
+  candleStatus?: 'Live candle' | 'Provisional candle';
 }

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { createChart, ColorType, CrosshairMode, ISeriesApi, CandlestickSeries, HistogramSeries, LineSeries, LineStyle, createSeriesMarkers } from 'lightweight-charts';
+import { type CandlestickData, createChart, ColorType, CrosshairMode, ISeriesApi, CandlestickSeries, HistogramSeries, LineSeries, createSeriesMarkers } from 'lightweight-charts';
 import { cn } from '../lib/utils';
 import type { ChartSeriesRefs, ForecastChartProps, LegendData } from './chart/types';
 import { ChartLegend } from './chart/Legend';
@@ -15,7 +15,7 @@ import {
   visibleRangeForTimeRange,
 } from './chart/dataTransforms';
 
-export const ForecastChart = React.memo(function ForecastChart({ data, livePrice, showSMA, showVolume, showModelLine, showScenarios, showFloorLine, showPeakLine, showHeatmap, heatmapData, showBuyZones = true, showCycles = true, buyZones = [], timeRange, playbackIndex, mvrvData, showMVRV, showBitcoinOverlays = true, showCoreModelLine = false, probabilityForecast, crisisHistory = null, crisisThresholds = null, showCrisis = false, crisisEventCount, showPastForecasts = false, pastForecasts = [] }: ForecastChartProps) {
+export const ForecastChart = React.memo(function ForecastChart({ data, liveCandle, liveCandleIsFresh = true, showSMA, showVolume, showModelLine, showScenarios, showFloorLine, showPeakLine, showHeatmap, heatmapData, showBuyZones = true, showCycles = true, buyZones = [], timeRange, playbackIndex, mvrvData, showMVRV, showBitcoinOverlays = true, showCoreModelLine = false, probabilityForecast, crisisHistory = null, crisisThresholds = null, showCrisis = false, crisisEventCount, showPastForecasts = false, pastForecasts = [] }: ForecastChartProps) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<any>(null);
   const seriesRefs = useRef<ChartSeriesRefs>({ stochasticTraces: [] });
@@ -270,6 +270,8 @@ export const ForecastChart = React.memo(function ForecastChart({ data, livePrice
   }, [showBitcoinOverlays]);
 
   const [legendData, setLegendData] = React.useState<LegendData | null>(null);
+  const visibleLiveCandle = playbackIndex === null ? liveCandle : undefined;
+  const candleStatus = liveCandleIsFresh ? 'Live candle' : 'Provisional candle';
 
   // Update series data (runs each playback tick)
   useEffect(() => {
@@ -284,11 +286,19 @@ export const ForecastChart = React.memo(function ForecastChart({ data, livePrice
       { useForecastMedianLine: !showBitcoinOverlays, clampCandlesToFloor: showBitcoinOverlays },
     );
 
-    seriesRefs.current.candlestick?.setData(seriesData.candleData);
+    const candleData: CandlestickData[] = seriesData.candleData;
+    if (visibleLiveCandle) {
+      const { date, ...prices } = visibleLiveCandle;
+      const color = prices.close >= prices.open ? '#22d3ee' : '#f472b6';
+      candleData.push({ time: date, ...prices, color, wickColor: color, borderColor: color });
+    }
+    seriesRefs.current.candlestick?.setData(candleData);
     seriesRefs.current.volume?.setData(seriesData.volumeData);
     seriesRefs.current.sma20?.setData(seriesData.sma20Data);
     seriesRefs.current.sma50?.setData(seriesData.sma50Data);
-    seriesRefs.current.forecast?.setData(seriesData.forecastData);
+    seriesRefs.current.forecast?.setData(visibleLiveCandle
+      ? seriesData.forecastData.filter((point) => point.time !== visibleLiveCandle.date)
+      : seriesData.forecastData);
     seriesRefs.current.forecastMedian?.setData(seriesData.modelProjectionData);
     seriesRefs.current.forecastUpper?.setData(seriesData.forecastUpperData);
     seriesRefs.current.forecastLower?.setData(seriesData.forecastLowerData);
@@ -299,7 +309,9 @@ export const ForecastChart = React.memo(function ForecastChart({ data, livePrice
     seriesRefs.current.floorLine?.setData(seriesData.floorLineData);
     seriesRefs.current.peakLine?.setData(seriesData.peakLineData);
 
-    if (seriesData.lastHist) {
+    if (visibleLiveCandle) {
+      setLegendData({ ...buildLegendFromRow(visibleLiveCandle), candleStatus });
+    } else if (seriesData.lastHist) {
       setLegendData(buildLegendFromRow(seriesData.lastHist));
     }
 
@@ -327,22 +339,7 @@ export const ForecastChart = React.memo(function ForecastChart({ data, livePrice
     } else if (forecastMarkersRef.current) {
       forecastMarkersRef.current.setMarkers([]);
     }
-  }, [data, playbackIndex, probabilityForecast, showScenarios, showBitcoinOverlays]);
-
-  useEffect(() => {
-    const series = seriesRefs.current.candlestick;
-    if (!series || livePrice === undefined || playbackIndex !== null) return;
-    const line = series.createPriceLine({
-      price: livePrice,
-      color: '#67e8f9',
-      lineStyle: LineStyle.Dashed,
-      axisLabelVisible: true,
-      title: 'Live',
-    });
-    return () => {
-      if (seriesRefs.current.candlestick === series) series.removePriceLine(line);
-    };
-  }, [livePrice, playbackIndex, showBitcoinOverlays]);
+  }, [data, playbackIndex, probabilityForecast, showScenarios, showBitcoinOverlays, visibleLiveCandle, candleStatus]);
 
   // Crosshair subscription (only re-subscribes when data changes, not every playback tick)
   useEffect(() => {
@@ -352,7 +349,9 @@ export const ForecastChart = React.memo(function ForecastChart({ data, livePrice
 
     const handleCrosshairMove = (param: any) => {
       if (!param.time || param.point.x < 0 || param.point.y < 0) {
-        if (lastHist) {
+        if (visibleLiveCandle) {
+          setLegendData({ ...buildLegendFromRow(visibleLiveCandle), candleStatus });
+        } else if (lastHist) {
           setLegendData(buildLegendFromRow(lastHist));
         }
         return;
@@ -375,6 +374,7 @@ export const ForecastChart = React.memo(function ForecastChart({ data, livePrice
             close: candlePoint.close,
             volume: volData ? (volData.rawVolume ?? volData.value) : undefined,
             isForecast: false,
+            candleStatus: timeKey(param.time) === visibleLiveCandle?.date ? candleStatus : undefined,
           });
         } else if (forecastPoint) {
           const upperData = seriesRefs.current.forecastUpper ? param.seriesData.get(seriesRefs.current.forecastUpper) : null;
@@ -395,7 +395,7 @@ export const ForecastChart = React.memo(function ForecastChart({ data, livePrice
 
     chart.subscribeCrosshairMove(handleCrosshairMove);
     return () => { chart.unsubscribeCrosshairMove(handleCrosshairMove); };
-  }, [data]);
+  }, [data, visibleLiveCandle, candleStatus]);
 
   // Load MVRV Z-Score data into the separate indicator chart
   useEffect(() => {

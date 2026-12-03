@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { MarketAssetId } from './api';
+import type { SpotQuote as SpotQuotePayload } from '../../workers/market-quote-refresh/src/spotQuotes';
 
-export interface SpotQuote { price: number; time: string; isLive: boolean }
+export interface SpotQuote extends SpotQuotePayload { isLive: boolean }
 
 /** Display-only spot price from /api/quote, refreshed every minute. The forecast does not read it. */
 export function useLiveQuote(assetId: MarketAssetId, quoteRefreshCount: number) {
@@ -13,7 +14,7 @@ export function useLiveQuote(assetId: MarketAssetId, quoteRefreshCount: number) 
     };
     const load = () => fetch(`/api/quote?asset=${assetId}`, { cache: 'no-cache' }).then((response) => (response.ok ? response.json() : null)).then((body) => {
       if (!cancelled && body?.asset === assetId && Number.isFinite(body.price) && body.price > 0 && Number.isFinite(Date.parse(body.time))) {
-        setQuote((current) => current?.assetId === assetId && current.time > body.time ? current : { assetId, price: body.price, time: body.time });
+        setQuote((current) => current?.assetId === assetId && current.time > body.time ? current : { assetId, price: body.price, time: body.time, candle: body.candle });
       } else {
         clearQuote();
       }

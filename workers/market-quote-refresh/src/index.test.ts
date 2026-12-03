@@ -33,13 +33,13 @@ class MemoryStatement implements D1PreparedStatement {
 class MemoryDb implements D1Database {
   candles = new Map<string, any>();
   runs = new Map<string, any>();
-  spot = new Map<unknown, { price: number; time: string }>();
+  spot = new Map<unknown, { price: number; time: string; candle: string | null }>();
   prepare(sql: string) { return new MemoryStatement(this, sql); }
   async batch<T>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]> { return Promise.all(statements.map((statement) => statement.run<T>())); }
   async run(sql: string, values: unknown[]): Promise<D1Result> {
     if (sql.startsWith('INSERT INTO spot_quotes')) {
-      const [asset, price, time] = values as [string, number, string];
-      this.spot.set(asset, { price, time });
+      const [asset, price, time, candle] = values as [string, number, string, string | null];
+      this.spot.set(asset, { price, time, candle });
       return { success: true, meta: { changes: 1 } };
     }
     if (sql.startsWith('INSERT INTO refresh_runs')) {
@@ -113,11 +113,13 @@ const windowStartFor = (recorded: string[], match: string) => {
 };
 
 describe('scheduled market quote refresh', () => {
-  it('serves the latest stored spot quote after the five-minute cron runs', async () => {
+  it('serves the stored in-progress candle and spot quote after the five-minute cron runs', async () => {
     const db = new MemoryDb();
-    const source = vi.fn(async () => Response.json({ chart: { result: [{ meta: {
-      regularMarketPrice: 81234, regularMarketTime: timestamp / 1000,
-    } }] } }));
+    const source = vi.fn(async () => Response.json({ chart: { result: [{
+      meta: { regularMarketPrice: 81234, regularMarketTime: timestamp / 1000 },
+      timestamp: [timestamp / 1000],
+      indicators: { quote: [{ open: [80750], high: [82000], low: [80000] }] },
+    }] } }));
     vi.stubGlobal('fetch', source);
     try {
       const tasks: Promise<unknown>[] = [];
@@ -126,7 +128,10 @@ describe('scheduled market quote refresh', () => {
       await Promise.all(tasks);
       source.mockClear();
       const response = await onRequestGet({ request: new Request('https://example.test/api/quote?asset=btc'), env });
-      expect(await response.json()).toEqual({ asset: 'btc', price: 81234, time: '2026-07-08T00:00:00.000Z' });
+      expect(await response.json()).toEqual({
+        asset: 'btc', price: 81234, time: '2026-07-08T00:00:00.000Z',
+        candle: { date: '2026-07-08', open: 80750, high: 82000, low: 80000, close: 81234 },
+      });
       expect(source).not.toHaveBeenCalled();
       expect(db.candles.size).toBe(0);
     } finally { vi.unstubAllGlobals(); }
