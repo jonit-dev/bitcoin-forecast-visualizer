@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { createChart, ColorType, CrosshairMode, ISeriesApi, CandlestickSeries, HistogramSeries, LineSeries, createSeriesMarkers } from 'lightweight-charts';
+import { createChart, ColorType, CrosshairMode, ISeriesApi, CandlestickSeries, HistogramSeries, LineSeries, LineStyle, createSeriesMarkers } from 'lightweight-charts';
 import { cn } from '../lib/utils';
 import type { ChartSeriesRefs, ForecastChartProps, LegendData } from './chart/types';
 import { ChartLegend } from './chart/Legend';
@@ -15,7 +15,7 @@ import {
   visibleRangeForTimeRange,
 } from './chart/dataTransforms';
 
-export const ForecastChart = React.memo(function ForecastChart({ data, showSMA, showVolume, showModelLine, showScenarios, showFloorLine, showPeakLine, showHeatmap, heatmapData, showBuyZones = true, showCycles = true, buyZones = [], timeRange, playbackIndex, mvrvData, showMVRV, showBitcoinOverlays = true, showCoreModelLine = false, probabilityForecast, crisisHistory = null, crisisThresholds = null, showCrisis = false, crisisEventCount, showPastForecasts = false, pastForecasts = [] }: ForecastChartProps) {
+export const ForecastChart = React.memo(function ForecastChart({ data, livePrice, showSMA, showVolume, showModelLine, showScenarios, showFloorLine, showPeakLine, showHeatmap, heatmapData, showBuyZones = true, showCycles = true, buyZones = [], timeRange, playbackIndex, mvrvData, showMVRV, showBitcoinOverlays = true, showCoreModelLine = false, probabilityForecast, crisisHistory = null, crisisThresholds = null, showCrisis = false, crisisEventCount, showPastForecasts = false, pastForecasts = [] }: ForecastChartProps) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<any>(null);
   const seriesRefs = useRef<ChartSeriesRefs>({ stochasticTraces: [] });
@@ -328,6 +328,21 @@ export const ForecastChart = React.memo(function ForecastChart({ data, showSMA, 
       forecastMarkersRef.current.setMarkers([]);
     }
   }, [data, playbackIndex, probabilityForecast, showScenarios, showBitcoinOverlays]);
+
+  useEffect(() => {
+    const series = seriesRefs.current.candlestick;
+    if (!series || livePrice === undefined || playbackIndex !== null) return;
+    const line = series.createPriceLine({
+      price: livePrice,
+      color: '#67e8f9',
+      lineStyle: LineStyle.Dashed,
+      axisLabelVisible: true,
+      title: 'Live',
+    });
+    return () => {
+      if (seriesRefs.current.candlestick === series) series.removePriceLine(line);
+    };
+  }, [livePrice, playbackIndex, showBitcoinOverlays]);
 
   // Crosshair subscription (only re-subscribes when data changes, not every playback tick)
   useEffect(() => {

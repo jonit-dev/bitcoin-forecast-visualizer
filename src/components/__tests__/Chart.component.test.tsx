@@ -21,6 +21,7 @@ vi.mock('lightweight-charts', () => {
     CandlestickSeries: 'CandlestickSeries',
     HistogramSeries: 'HistogramSeries',
     LineSeries: 'LineSeries',
+    LineStyle: { Dashed: 2 },
     createSeriesMarkers: vi.fn((_series, markers) => {
       const markerApi = { initialMarkers: markers, setMarkers: vi.fn() };
       markerMocks.push(markerApi);
@@ -35,6 +36,8 @@ vi.mock('lightweight-charts', () => {
             seriesType,
             seriesOptions,
             setData: vi.fn(),
+            createPriceLine: vi.fn(() => ({})),
+            removePriceLine: vi.fn(),
             applyOptions: vi.fn(),
             attachPrimitive: vi.fn(),
             priceToCoordinate: vi.fn((value: number) => value),
@@ -104,6 +107,12 @@ afterEach(() => {
 });
 
 describe('ForecastChart component', () => {
+  it('plots the in-progress quote as a price line while keeping daily candles intact', () => {
+    renderChart({ livePrice: 117.25 });
+    expect(seriesMocks[0].createPriceLine).toHaveBeenCalledWith(expect.objectContaining({ price: 117.25, title: 'Live' }));
+    expect(seriesMocks[0].setData.mock.lastCall[0].at(-1)).toMatchObject({ time: '2024-01-03', close: 135 });
+  });
+
   it('should continue the model line through the forecast and keep sampled traces for the scenarios toggle', async () => {
     renderChart({ showModelLine: true, showScenarios: false });
 

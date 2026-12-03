@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { runRefresh } from './index';
+import { describe, expect, it, vi } from 'vitest';
+import worker, { runRefresh } from './index';
+import { onRequestGet } from '../../../functions/api/quote';
 import { MAX_BACKFILL_DAYS } from '../../../shared/market-continuity.mjs';
 import type { D1Database, D1PreparedStatement, D1Result } from './repository';
 
@@ -24,6 +25,7 @@ class MemoryStatement implements D1PreparedStatement {
       const dates = [...this.db.candles.values()].filter((row) => row.assetId === this.values[0]).map((row) => row.date).sort();
       return (dates.length ? { date: dates.at(-1) } : null) as T | null;
     }
+    if (this.sql.includes('FROM spot_quotes')) return (this.db.spot.get(this.values[0]) ?? null) as T | null;
     return null;
   }
 }
@@ -31,9 +33,15 @@ class MemoryStatement implements D1PreparedStatement {
 class MemoryDb implements D1Database {
   candles = new Map<string, any>();
   runs = new Map<string, any>();
+  spot = new Map<unknown, { price: number; time: string }>();
   prepare(sql: string) { return new MemoryStatement(this, sql); }
   async batch<T>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]> { return Promise.all(statements.map((statement) => statement.run<T>())); }
   async run(sql: string, values: unknown[]): Promise<D1Result> {
+    if (sql.startsWith('INSERT INTO spot_quotes')) {
+      const [asset, price, time] = values as [string, number, string];
+      this.spot.set(asset, { price, time });
+      return { success: true, meta: { changes: 1 } };
+    }
     if (sql.startsWith('INSERT INTO refresh_runs')) {
       this.runs.set(values[0] as string, { id: values[0], status: 'running', results: [] });
       return { success: true, meta: { changes: 1 } };
@@ -105,6 +113,25 @@ const windowStartFor = (recorded: string[], match: string) => {
 };
 
 describe('scheduled market quote refresh', () => {
+  it('serves the latest stored spot quote after the five-minute cron runs', async () => {
+    const db = new MemoryDb();
+    const source = vi.fn(async () => Response.json({ chart: { result: [{ meta: {
+      regularMarketPrice: 81234, regularMarketTime: timestamp / 1000,
+    } }] } }));
+    vi.stubGlobal('fetch', source);
+    try {
+      const tasks: Promise<unknown>[] = [];
+      const env = { MARKET_QUOTES_DB: db };
+      worker.scheduled({ cron: '*/5 * * * *' }, env, { waitUntil: (task) => tasks.push(task) });
+      await Promise.all(tasks);
+      source.mockClear();
+      const response = await onRequestGet({ request: new Request('https://example.test/api/quote?asset=btc'), env });
+      expect(await response.json()).toEqual({ asset: 'btc', price: 81234, time: '2026-07-08T00:00:00.000Z' });
+      expect(source).not.toHaveBeenCalled();
+      expect(db.candles.size).toBe(0);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it('should upsert one candle per asset and date when scheduled event succeeds', async () => {
     const db = new MemoryDb();
     const results = await runRefresh({ MARKET_QUOTES_DB: db }, new Date('2026-07-09T23:15:00Z'), successfulFetch());

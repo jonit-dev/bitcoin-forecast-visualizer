@@ -15,6 +15,7 @@ export interface ProbabilityForecastSummary {
 
 export interface ForecastChartProps {
   data: any[];
+  livePrice?: number;
   showSMA: boolean;
   showVolume: boolean;
   showModelLine: boolean;
