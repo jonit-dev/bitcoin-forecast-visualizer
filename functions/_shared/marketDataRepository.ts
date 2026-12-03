@@ -3,7 +3,9 @@ import { applyContinuityGuard, repairWindowStart, type ContinuityAssessment } fr
 import type { D1Database } from '../../workers/market-quote-refresh/src/repository';
 import { MARKET_ASSET_REGISTRY, REPAIR_LOOKBACK_DAYS, type SeriesId } from '../../workers/market-quote-refresh/src/assets';
 import { validateCandle } from '../../workers/market-quote-refresh/src/normalize';
-import { countUsMarketSessionsAfter } from '../../shared/us-market-calendar.mjs';
+import { isCompletedCandleDate } from '../../shared/us-market-calendar.mjs';
+import { isExpectedCandleDate, MAX_BACKFILL_DAYS, shiftDate } from '../../shared/market-continuity.mjs';
+import { fetchYahooCandles } from '../../workers/market-quote-refresh/src/sources';
 
 export interface MarketDataEnv { MARKET_QUOTES_DB?: D1Database }
 export type MarketDataStatus = 'current' | 'delayed' | 'fallback' | 'unavailable';
@@ -43,10 +45,10 @@ const CANDLE_PAGE_SQL = `SELECT asset_id, date, open, high, low, close, volume, 
       FROM market_candles WHERE asset_id = ? AND date > ? ORDER BY date ASC LIMIT ?`;
 
 const toOhlcv = (row: any): OHLCVData => ({ date: row.date, open: row.open, high: row.high, low: row.low, close: row.close, volume: row.volume });
-const ageInDays = (date: string, now = new Date()) => Math.floor((Date.parse(`${now.toISOString().slice(0, 10)}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86_400_000);
-function marketAge(assetId: MarketAssetId, date: string, now = new Date()) {
-  if (assetId === 'btc') return ageInDays(date, now);
-  return countUsMarketSessionsAfter(date, now);
+function latestCompletedDate(assetId: MarketAssetId, now: Date) {
+  let date = now.toISOString().slice(0, 10);
+  while (!isExpectedCandleDate(assetId, date) || !isCompletedCandleDate(assetId, date, now)) date = shiftDate(date, -1);
+  return date;
 }
 
 export function mergeMarketRows(bundle: OHLCVData[], runtime: OHLCVData[]): OHLCVData[] {
@@ -112,7 +114,7 @@ export async function readRuntimeMarketData(env: MarketDataEnv, assetId: MarketA
     // truncated a very long interval still reports the true newest candle.
     const mergedLatest = merged.at(-1)!.date;
     const observedLatestDate = latestDb.date > mergedLatest ? latestDb.date : mergedLatest;
-    const ageStatus: MarketDataStatus = marketAge(assetId, latestDate) > MARKET_ASSET_REGISTRY[assetId].staleAfterDays ? 'delayed' : 'current';
+    const ageStatus: MarketDataStatus = latestDate < latestCompletedDate(assetId, new Date()) ? 'delayed' : 'current';
     return {
       rows: repairRows,
       latestDate,
@@ -128,6 +130,42 @@ export async function readRuntimeMarketData(env: MarketDataEnv, assetId: MarketA
     };
   } catch {
     return bundleOnly(null);
+  }
+}
+
+export async function repairRuntimeMarketData(assetId: MarketAssetId, since: string, runtime: RuntimeMarketData): Promise<RuntimeMarketData> {
+  const now = new Date();
+  const targetDate = latestCompletedDate(assetId, now);
+  if (runtime.continuity.complete && runtime.latestDate >= targetDate) return runtime;
+
+  const floor = repairWindowStart(targetDate, MAX_BACKFILL_DAYS);
+  const from = Math.max(Date.parse(`${floor}T00:00:00Z`), Date.parse(`${runtime.latestDate}T00:00:00Z`)) / 1000;
+  try {
+    const timeout = AbortSignal.timeout(4_000);
+    const candles = await fetchYahooCandles(MARKET_ASSET_REGISTRY[assetId], from, Math.floor(now.getTime() / 1000), now,
+      (input, init) => fetch(input, { ...init, signal: timeout }), 1);
+    const baseline = mergeMarketRows(loadMarketData(assetId).ohlcv, runtime.rows);
+    const knownDates = new Set(baseline.map((row) => row.date));
+    const repairs = candles
+      .filter(({ date }) => date > since && date <= targetDate && isExpectedCandleDate(assetId, date) && !knownDates.has(date))
+      .map(toOhlcv);
+    if (repairs.length === 0) return runtime;
+
+    const updated = mergeMarketRows(baseline, repairs);
+    const guarded = applyContinuityGuard(assetId, updated, since);
+    const latestDate = guarded.rows.at(-1)!.date;
+    return {
+      ...runtime,
+      rows: mergeMarketRows(runtime.rows, repairs),
+      latestDate,
+      observedLatestDate: updated.at(-1)!.date > runtime.observedLatestDate ? updated.at(-1)!.date : runtime.observedLatestDate,
+      source: 'yahoo',
+      refreshedAt: now.toISOString(),
+      continuity: guarded.continuity,
+      status: guarded.continuity.complete && latestDate >= targetDate ? 'current' : 'delayed',
+    };
+  } catch {
+    return runtime;
   }
 }
 

@@ -13,7 +13,7 @@ export interface MarketDataHydration {
   continuity: ContinuityAssessment;
 }
 
-export async function hydrateMarketData(assetId: MarketAssetId, bundled: MarketData, fetcher: typeof fetch = fetch): Promise<MarketDataHydration> {
+export async function hydrateMarketData(assetId: MarketAssetId, bundled: MarketData, fetcher: typeof fetch = fetch, refresh = false): Promise<MarketDataHydration> {
   const latestBundle = bundled.ohlcv.at(-1)!;
   // The same window the server merges from, so browser and server assess the
   // identical interval and cannot disagree about what is missing.
@@ -21,7 +21,10 @@ export async function hydrateMarketData(assetId: MarketAssetId, bundled: MarketD
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8_000);
   try {
-    const response = await fetcher(`/api/market-data?asset=${assetId}&since=${windowStart}`, { signal: controller.signal });
+    const response = await fetcher(`/api/market-data?asset=${assetId}&since=${windowStart}${refresh ? '&refresh=1' : ''}`, {
+      signal: controller.signal,
+      ...(refresh ? { cache: 'no-store' } : {}),
+    });
     if (!response.ok) throw new Error(`Market data request failed: ${response.status}`);
     const body = await response.json() as { rows?: unknown[]; impliedVolRows?: unknown[]; latestDate?: string; source?: string; refreshedAt?: string | null; status?: MarketDataStatus };
     // Repairs may rewrite candles behind the bundle tail, so every valid remote

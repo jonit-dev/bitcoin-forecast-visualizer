@@ -55,7 +55,7 @@ const shift = (date: string, days: number) => {
 };
 const marketRequest = (asset: string, since: string) => new Request(`https://example.test/api/market-data?asset=${asset}&since=${since}`);
 
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('market data API', () => {
   it('should return bundled fallback when D1 binding is unavailable', async () => {
@@ -75,6 +75,25 @@ describe('market data API', () => {
     const response = await onRequestGet({ request: marketRequest('btc', '2026-07-07'), env: { MARKET_QUOTES_DB: db } });
     const body = await response.json();
     expect(body.rows.map((row: any) => row.date)).toEqual(['2026-07-08', '2026-07-09']);
+  });
+
+  it('repairs a stale daily tail on demand without replacing stored candles or using today’s partial BTC candle', async () => {
+    const latest = loadMarketData('btc').ohlcv.at(-1)!.date;
+    const missing = shift(latest, 1);
+    const stored = shift(latest, 2);
+    const today = shift(latest, 3);
+    vi.setSystemTime(new Date(`${today}T12:00:00Z`));
+    const prices = [201, 202, 203];
+    const db = new ReadDb([runtimeRow('btc', stored, 302)]);
+    vi.stubGlobal('fetch', async () => Response.json({ chart: { result: [{
+      timestamp: [missing, stored, today].map((date) => Date.parse(date) / 1000),
+      indicators: { quote: [{ open: prices, high: prices, low: prices, close: prices, volume: [10, 10, 10] }], adjclose: [{ adjclose: prices }] },
+    }] } }));
+    const request = new Request(`https://example.test/api/market-data?asset=btc&since=${shift(latest, -7)}&refresh=1`);
+    const response = await onRequestGet({ request, env: { MARKET_QUOTES_DB: db } });
+    const body = await response.json();
+    expect(body).toMatchObject({ latestDate: stored, status: 'current', continuity: { complete: true } });
+    expect(body.rows.map(({ date, close }: { date: string; close: number }) => [date, close])).toEqual([[missing, 201], [stored, 302]]);
   });
 
   it('should return every candle in the requested interval when more than eight exist', async () => {
