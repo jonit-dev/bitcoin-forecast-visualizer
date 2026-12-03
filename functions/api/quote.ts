@@ -9,8 +9,11 @@ export async function onRequestGet({ request, env }: { request: Request; env: Ma
   const asset = new URL(request.url).searchParams.get('asset') as MarketAssetId;
   if (!MARKET_ASSET_IDS.includes(asset)) return Response.json({ error: `asset must be one of ${MARKET_ASSET_IDS.join(', ')}` }, { status: 400, headers });
   try {
-    const quote = env.MARKET_QUOTES_DB ? await readSpotQuote(env.MARKET_QUOTES_DB, asset) : await fetchSpotQuote(asset);
-    if (!quote) return Response.json({ error: 'Waiting for a scheduled quote' }, { status: 503, headers: unavailableHeaders });
+    const stored = await (env.MARKET_QUOTES_DB && readSpotQuote(env.MARKET_QUOTES_DB, asset).catch(() => null));
+    const quote = stored ?? await fetchSpotQuote(asset, (input, init) => {
+      const options = { ...init, cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 60, '400-599': 15 } } };
+      return fetch(input, options);
+    });
     return Response.json({ asset, ...quote }, { headers });
   } catch {
     return Response.json({ error: 'Quote unavailable' }, { status: 503, headers: unavailableHeaders });

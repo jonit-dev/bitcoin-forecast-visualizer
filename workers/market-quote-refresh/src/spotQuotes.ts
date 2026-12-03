@@ -11,9 +11,9 @@ export function readSpotQuote(db: D1Database, asset: MarketAssetId) {
   return db.prepare('SELECT price, time FROM spot_quotes WHERE asset_id = ?').bind(asset).first<SpotQuote>();
 }
 
-export async function fetchSpotQuote(asset: MarketAssetId): Promise<SpotQuote> {
+export async function fetchSpotQuote(asset: MarketAssetId, fetcher: typeof fetch = fetch): Promise<SpotQuote> {
   const symbol = asset === 'btc' ? 'BTC-USD' : MARKET_ASSET_REGISTRY[asset].symbol;
-  const payload = await fetchJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1d`, fetch, 2) as {
+  const payload = await fetchJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1d`, fetcher, 2) as {
     chart?: { result?: Array<{ meta?: { regularMarketPrice?: number; regularMarketTime?: number } }> };
   };
   const price = payload.chart?.result?.[0]?.meta?.regularMarketPrice;

@@ -169,7 +169,7 @@ export default function App() {
   const marketData = marketDataByAsset[activeAssetId];
   const quoteDate = marketData.ohlcv.at(-1)!.date;
   const liveQuote = useLiveQuote(activeAssetId, quoteRefreshCount);
-  const livePrice = liveQuote && liveQuote.time.slice(0, 10) > quoteDate ? liveQuote.price : undefined;
+  const livePrice = liveQuote?.isLive && liveQuote.time.slice(0, 10) > quoteDate ? liveQuote.price : undefined;
   const forecastResult = useMemo(
     () => buildMarketForecast(activeAssetId, marketData, horizon, CONFIDENCE_Z_SCORES[confidenceLevel]),
     [activeAssetId, marketData, horizon, confidenceLevel],

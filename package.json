@@ -73,7 +73,7 @@
     "market-quotes:migrate:preview": "wrangler d1 migrations apply MARKET_QUOTES_DB --remote --env preview",
     "market-quotes:migrate:production": "wrangler d1 migrations apply MARKET_QUOTES_DB --remote",
     "market-quotes:deploy:preview": "wrangler deploy --config workers/market-quote-refresh/wrangler.toml --env preview",
-    "market-quotes:deploy": "wrangler deploy --config workers/market-quote-refresh/wrangler.toml --env production",
+    "market-quotes:deploy": "npm run market-quotes:migrate:production && wrangler deploy --config workers/market-quote-refresh/wrangler.toml --env production",
     "market-quotes:smoke": "node scripts/check-production-market-data.mjs",
     "validate:data": "yarn run validate:mvrv && yarn run validate:onchain && yarn run validate:features && yarn run validate:stablecoins && yarn run validate:regime-data && yarn run validate:etf-flow && yarn run guard:ui-imports",
     "reports:refresh": "node scripts/reports-refresh.mjs",

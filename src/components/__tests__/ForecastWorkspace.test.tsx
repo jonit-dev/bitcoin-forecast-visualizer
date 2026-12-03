@@ -17,9 +17,10 @@ describe('forecast workspace header', () => {
   });
 
   it('shows the live spot price from the quote endpoint', async () => {
+    const recent = new Date().toISOString();
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(Response.json({ asset: 'btc', price: 60020.26, time: '2026-11-21T14:00:00.000Z' }))
-      .mockResolvedValueOnce(Response.json({ asset: 'btc', price: 60021.27, time: '2026-11-21T14:00:10.000Z' }));
+      .mockResolvedValueOnce(Response.json({ asset: 'btc', price: 60021.27, time: recent }));
     vi.stubGlobal('fetch', fetchMock);
     try {
       const props = { assets, activeId: 'btc' as const, onChange: vi.fn(), quoteDate: '2026-11-20', status: 'current' as const };
@@ -28,8 +29,10 @@ describe('forecast workspace header', () => {
       }
       const { rerender } = render(<LiveMarketBar refreshCount={0} />);
       expect(await screen.findByText('$60,020.26')).toBeTruthy();
+      expect(screen.getByText('Last trade')).toBeTruthy();
       rerender(<LiveMarketBar refreshCount={1} />);
       expect(await screen.findByText('$60,021.27')).toBeTruthy();
+      expect(screen.getByText('Live')).toBeTruthy();
     } finally { vi.unstubAllGlobals(); }
   });
 
