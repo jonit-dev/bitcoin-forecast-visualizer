@@ -9,25 +9,29 @@ const assets = [{ id: 'btc' as const, label: 'Bitcoin', shortLabel: 'BTC', ticke
 
 describe('forecast workspace header', () => {
   it('navigates assets as a semantic tablist', () => {
-    const onChange = vi.fn(); render(<MarketBar assets={assets} activeId="btc" onChange={onChange} quoteDate="2026-07-10" status="current" />);
+    const onChange = vi.fn(); render(<MarketBar assets={assets} activeId="btc" onChange={onChange} quoteDate="2026-07-10" status="current" quoteRefreshCount={0} />);
     expect(screen.getAllByRole('tablist')).toHaveLength(1);
     const btc = screen.getByRole('tab', { name: 'BTC' }); expect(btc.getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(btc, { key: 'ArrowRight' }); expect(onChange).toHaveBeenCalledWith('sp500');
   });
 
   it('shows the live spot price from the quote endpoint', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ asset: 'btc', price: 60020.26, time: '2026-11-21T14:00:00.000Z' })));
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({ asset: 'btc', price: 60020.26, time: '2026-11-21T14:00:00.000Z' }))
+      .mockResolvedValueOnce(Response.json({ asset: 'btc', price: 60021.27, time: '2026-11-21T14:00:10.000Z' }));
     vi.stubGlobal('fetch', fetchMock);
     try {
-      render(<MarketBar assets={assets} activeId="btc" onChange={vi.fn()} quoteDate="2026-11-20" status="current" />);
+      const props = { assets, activeId: 'btc' as const, onChange: vi.fn(), quoteDate: '2026-11-20', status: 'current' as const };
+      const { rerender } = render(<MarketBar {...props} quoteRefreshCount={0} />);
       expect(await screen.findByText('$60,020.26')).toBeTruthy();
-      expect(fetchMock).toHaveBeenCalledWith('/api/quote?asset=btc');
+      rerender(<MarketBar {...props} quoteRefreshCount={1} />);
+      expect(await screen.findByText('$60,021.27')).toBeTruthy();
     } finally { vi.unstubAllGlobals(); }
   });
 
   it('keeps BTC first and exposes no standalone crisis tab', () => {
     const onChange = vi.fn();
-    render(<MarketBar assets={MARKET_ASSETS} activeId="btc" onChange={onChange} quoteDate="2026-07-15" status="fallback" />);
+    render(<MarketBar assets={MARKET_ASSETS} activeId="btc" onChange={onChange} quoteDate="2026-07-15" status="fallback" quoteRefreshCount={0} />);
 
     expect(screen.getByRole('tab', { name: 'BTC' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.queryByRole('tab', { name: 'Crisis' })).toBeNull();
@@ -44,8 +48,8 @@ describe('forecast workspace header', () => {
     fireEvent.change(screen.getByRole('combobox', { name: 'Confidence interval' }), { target: { value: '0.9' } }); expect(confidence).toHaveBeenCalledWith(.9);
   });
 
-  it('announces forecast recomputation', () => {
+  it('announces the quote check', () => {
     render(<ForecastControls horizon={180} options={[]} confidence={0.95} confidenceLabel="Interval band" trustCopy="Scenario range" busy onHorizon={() => {}} onConfidence={() => {}} onRefresh={() => {}} />);
-    expect(screen.getByRole('status').textContent).toContain('recomputing');
+    expect(screen.getByRole('status').textContent).toContain('Checking for completed quotes');
   });
 });

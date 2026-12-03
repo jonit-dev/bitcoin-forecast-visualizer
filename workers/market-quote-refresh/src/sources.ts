@@ -32,6 +32,12 @@ export async function fetchJson(url: string, fetcher: typeof fetch = fetch, atte
   throw lastError ?? new Error('Source request failed');
 }
 
+export async function fetchYahooCandles(asset: AssetConfig, from: number, to: number, now: Date, fetcher: typeof fetch, attempts = 3): Promise<CanonicalCandle[]> {
+  const yahoo = asset.source === 'coingecko' ? { ...asset, source: 'yahoo' as const, symbol: 'BTC-USD' } : asset;
+  const payload = await fetchJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo.symbol)}?period1=${from}&period2=${to}&interval=1d&events=history&includeAdjustedClose=true`, fetcher, attempts);
+  return normalizeYahoo(yahoo, payload, now);
+}
+
 /**
  * Read one asset's candles for the window opening at `since` (UTC date). The
  * window widens only as far as recovery needs; ordinary runs stay at the
@@ -49,12 +55,9 @@ export async function fetchAssetCandles(asset: AssetConfig, now = new Date(), fe
       return normalizeCoinGecko(asset, hourly, hourly, now);
     } catch (error) {
       if (!(error instanceof Error) || !error.message.startsWith('429 ')) throw error;
-      const fallback = await fetchJson(`https://query1.finance.yahoo.com/v8/finance/chart/BTC-USD?period1=${from}&period2=${to}&interval=1d&events=history&includeAdjustedClose=true`, fetcher);
-      return normalizeYahoo({ ...asset, source: 'yahoo', symbol: 'BTC-USD' }, fallback, now);
+      return fetchYahooCandles(asset, from, to, now, fetcher);
     }
   }
   // Bitcoin over a long window, and every ETF, comes from Yahoo daily history.
-  const yahoo = asset.source === 'coingecko' ? { ...asset, source: 'yahoo' as const, symbol: 'BTC-USD' } : asset;
-  const payload = await fetchJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo.symbol)}?period1=${from}&period2=${to}&interval=1d&events=history&includeAdjustedClose=true`, fetcher);
-  return normalizeYahoo(yahoo, payload, now);
+  return fetchYahooCandles(asset, from, to, now, fetcher);
 }

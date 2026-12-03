@@ -1,7 +1,27 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 const viewports = [{ name: 'mobile', width: 390, height: 844 }, { name: 'tablet', width: 768, height: 1024 }, { name: 'laptop', width: 1280, height: 900 }, { name: 'desktop', width: 1440, height: 900 }];
+
+test('refreshes the displayed daily anchor and forecast from newly available candles', async ({ page }) => {
+  const bundled = JSON.parse(readFileSync(new URL('../../src/data/btc-history.json', import.meta.url), 'utf8')).at(-1);
+  const next = new Date(Date.parse(bundled.date) + 86_400_000).toISOString().slice(0, 10);
+  const close = 123456;
+  await page.route('**/api/market-data?*', (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const rows = params.get('asset') === 'btc' && params.get('refresh') === '1'
+      ? [{ date: next, open: close, high: close, low: close, close, volume: 123 }]
+      : [];
+    return route.fulfill({ json: { status: 'current', rows } });
+  });
+  await page.goto('/');
+  const market = page.getByRole('region', { name: 'Market selection' });
+  await expect(market).toContainText(bundled.date);
+  await page.getByRole('button', { name: 'Refresh forecast' }).click();
+  await expect(market).toContainText(next);
+  await expect(page.getByRole('region', { name: 'Forecast chart' })).toContainText('123,456.00');
+});
 
 for (const viewport of viewports) {
   test(`completes the core forecast flow at ${viewport.name}`, async ({ page }) => {

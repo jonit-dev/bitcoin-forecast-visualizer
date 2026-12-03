@@ -1,5 +1,4 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { motion } from 'motion/react';
 import { Activity, TrendingUp, TrendingDown, RefreshCw, BarChart2, Play, Square, Zap, Bitcoin, CalendarClock, Gauge, Layers3, CircleDollarSign, LineChart } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card';
 import { Button } from './components/ui/button';
@@ -109,11 +108,12 @@ function featureStatusLabel(status: string): string {
 
 export default function App() {
   const [activeAssetId, setActiveAssetId] = useState<ForecastAssetId>('btc');
-  const [marketDataByAsset, setMarketDataByAsset] = useState<Record<ForecastAssetId, MarketData>>(() => ({
+  const [bundledByAsset] = useState<Record<ForecastAssetId, MarketData>>(() => ({
     btc: loadMarketData('btc'),
     sp500: loadMarketData('sp500'),
     gold: loadMarketData('gold'),
   }));
+  const [marketDataByAsset, setMarketDataByAsset] = useState(bundledByAsset);
   const [marketStatusByAsset, setMarketStatusByAsset] = useState<Record<ForecastAssetId, DataStatus>>({ btc: 'fallback', sp500: 'fallback', gold: 'fallback' });
   const [mvrvStats] = useState<MVRVStats>(() => computeMVRVStats());
   const [mvrvZScoreData] = useState(() => computeMVRVZScoreSeries());
@@ -145,12 +145,8 @@ export default function App() {
   const halvingInfo = useMemo(() => getHalvingInfo(), []);
   const [horizon, setHorizon] = useState(180);
   const [confidenceLevel, setConfidenceLevel] = useState<keyof typeof CONFIDENCE_Z_SCORES>(0.95);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const initialForecast = useMemo(() =>
-    buildMarketForecast('btc', marketDataByAsset.btc, 180, CONFIDENCE_Z_SCORES[0.95]),
-    [marketDataByAsset]
-  );
-  const [forecastResult, setForecastResult] = useState(() => initialForecast);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [quoteRefreshCount, setQuoteRefreshCount] = useState(0);
 
   // Chart Controls
   const [timeRange, setTimeRange] = useState('ALL');
@@ -168,10 +164,13 @@ export default function App() {
   const [showCrisisIndicator, setShowCrisisIndicator] = useState(true);
   const [chartSettingsOpen, setChartSettingsOpen] = useState(false);
   const chartSettingsTriggerRef = React.useRef<HTMLButtonElement>(null);
-  const [lastRunAt, setLastRunAt] = useState(() => new Date());
   const activeAsset = getMarketAssetConfig(activeAssetId);
   const marketData = marketDataByAsset[activeAssetId];
   const quoteDate = marketData.ohlcv.at(-1)!.date;
+  const forecastResult = useMemo(
+    () => buildMarketForecast(activeAssetId, marketData, horizon, CONFIDENCE_Z_SCORES[confidenceLevel]),
+    [activeAssetId, marketData, horizon, confidenceLevel],
+  );
   // The crisis model is an indicator on the S&P 500 surface, not an asset of its own.
   const showsCrisisIndicator = activeAssetId === 'sp500';
   const crisisAssessment = useMemo(() => (showsCrisisIndicator ? getCurrentCrisisRisk(quoteDate) : null), [showsCrisisIndicator, quoteDate]);
@@ -185,46 +184,43 @@ export default function App() {
   // Playback
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackIndex, setPlaybackIndex] = useState<number | null>(null);
-  const forecastInitialized = React.useRef(false);
+  const manuallyRefreshed = React.useRef(new Set<MarketAssetId>());
 
   useEffect(() => {
     let active = true;
-    const hydrateAsset = async (assetId: MarketAssetId, bundled: MarketData) => {
-      const hydrated = await hydrateMarketData(assetId, bundled);
-      if (!active) return;
-      setMarketDataByAsset((current) => ({ ...current, [assetId]: hydrated.data }));
-      setMarketStatusByAsset((current) => ({ ...current, [assetId]: hydrated.status }));
-    };
-    void hydrateAsset('btc', marketDataByAsset.btc);
-    void hydrateAsset('sp500', marketDataByAsset.sp500);
-    void hydrateAsset('gold', marketDataByAsset.gold);
+    for (const { id } of MARKET_ASSETS) {
+      void hydrateMarketData(id, bundledByAsset[id]).then((hydrated) => {
+        if (!active || manuallyRefreshed.current.has(id)) return;
+        setMarketDataByAsset((current) => ({ ...current, [id]: hydrated.data }));
+        setMarketStatusByAsset((current) => ({ ...current, [id]: hydrated.status }));
+      });
+    }
     return () => { active = false; };
-  }, []);
-
-  const refreshForecast = (delay = 300) => {
-    setIsPlaying(false);
-    setPlaybackIndex(null);
-    setIsGenerating(true);
-    const timer = window.setTimeout(() => {
-      setForecastResult(buildMarketForecast(activeAssetId, marketData, horizon, CONFIDENCE_Z_SCORES[confidenceLevel]));
-      setLastRunAt(new Date());
-      setIsGenerating(false);
-    }, delay);
-
-    return () => window.clearTimeout(timer);
-  };
-
-  const handleRunForecast = () => {
-    refreshForecast(0);
-  };
+  }, [bundledByAsset]);
 
   useEffect(() => {
-    if (!forecastInitialized.current) {
-      forecastInitialized.current = true;
-      return;
+    setIsPlaying(false);
+    setPlaybackIndex(null);
+  }, [forecastResult]);
+
+  const handleRunForecast = async () => {
+    manuallyRefreshed.current.add(activeAssetId);
+    setIsPlaying(false);
+    setPlaybackIndex(null);
+    setIsRefreshing(true);
+    setQuoteRefreshCount((count) => count + 1);
+    try {
+      const hydrated = await hydrateMarketData(activeAssetId, bundledByAsset[activeAssetId], fetch, true);
+      if (hydrated.latestDate >= quoteDate && hydrated.status !== 'fallback') {
+        setMarketDataByAsset((current) => ({ ...current, [activeAssetId]: hydrated.data }));
+        setMarketStatusByAsset((current) => ({ ...current, [activeAssetId]: hydrated.status }));
+      } else {
+        setMarketStatusByAsset((current) => ({ ...current, [activeAssetId]: 'delayed' }));
+      }
+    } finally {
+      setIsRefreshing(false);
     }
-    return refreshForecast(350);
-  }, [horizon, confidenceLevel, activeAssetId, marketData]);
+  };
 
   const activeDisplayData = forecastResult.displayData;
   const heatmapData = forecastResult.heatmapData;
@@ -368,7 +364,7 @@ export default function App() {
     <div className="h-screen flex flex-col overflow-hidden bg-[#070806] text-zinc-50 font-sans selection:bg-amber-400/30">
       <a href="#forecast-workspace" className="skip-link">Skip to forecast workspace</a>
       <header className="workspace-header"><div className="brand"><span aria-hidden="true">₿</span><div><h1>Block Signal</h1><p>{activeAsset.subtitle}</p></div></div>
-        <MarketBar assets={MARKET_ASSETS} activeId={activeAssetId} onChange={setActiveAssetId} quoteDate={quoteDate} status={marketStatusByAsset[activeAssetId]} />
+        <MarketBar assets={MARKET_ASSETS} activeId={activeAssetId} onChange={setActiveAssetId} quoteDate={quoteDate} status={marketStatusByAsset[activeAssetId]} quoteRefreshCount={quoteRefreshCount} />
       </header>
 
       <main id="forecast-workspace" tabIndex={-1} className="flex-1 min-h-0 overflow-y-auto">
@@ -377,11 +373,11 @@ export default function App() {
         {/* Main Content */}
         <div className="flex flex-col gap-4 md:gap-5 order-1 min-h-0">
           <ForecastSummary current={currentPrice ? formatPrice(currentPrice) : '—'} median={forecastPrice ? formatPrice(forecastPrice) : '—'} move={`${forecastChange >= 0 ? '+' : ''}${forecastChange.toFixed(1)}%`} probability={adjustedProbabilityForecast ? formatUnsignedPercent(adjustedProbabilityForecast.probabilityUp) : undefined} lower={adjustedProbabilityForecast ? formatPrice(adjustedProbabilityForecast.q10) : undefined} upper={adjustedProbabilityForecast ? formatPrice(adjustedProbabilityForecast.q90) : undefined} horizonLabel={formatHorizonLabel(horizon)} />
-          <ForecastControls horizon={horizon} options={HORIZON_OPTIONS} confidence={confidenceLevel} confidenceLabel={coefficientAwareCalibrationLabel(horizon, 'Interval Band', activeAssetId === 'btc' ? powerLawStabilitySummary.verdict : undefined, activeAssetId === 'btc' ? reliabilitySummary.coreAssumptions : undefined)} trustCopy={assetForecastTrustCopy(activeAssetId, horizon, activeAssetId === 'btc' ? powerLawStabilitySummary.verdict : undefined, activeAssetId === 'btc' ? reliabilitySummary.coreAssumptions : undefined)} busy={isGenerating} onHorizon={setHorizon} onConfidence={(value) => setConfidenceLevel(value as keyof typeof CONFIDENCE_Z_SCORES)} onRefresh={handleRunForecast} />
-          <ChartPanel title={activeAsset.chartTitle} subtitle={`${activeAsset.instrumentLabel}. Forecast auto-refreshes when horizon or interval changes.`} range={timeRange} onRange={setTimeRange} isPlaying={isPlaying} busy={isGenerating} onPlayToggle={isPlaying ? handleStop : handlePlay} settingsTriggerRef={chartSettingsTriggerRef} settingsOpen={chartSettingsOpen} onOpenSettings={() => setChartSettingsOpen(true)} tall={crisisPaneVisible}>
-            <motion.div initial={false} animate={{ opacity: isGenerating ? 0.5 : 1 }} transition={{ duration: 0.18 }} className="h-full w-full">
+          <ForecastControls horizon={horizon} options={HORIZON_OPTIONS} confidence={confidenceLevel} confidenceLabel={coefficientAwareCalibrationLabel(horizon, 'Interval Band', activeAssetId === 'btc' ? powerLawStabilitySummary.verdict : undefined, activeAssetId === 'btc' ? reliabilitySummary.coreAssumptions : undefined)} trustCopy={assetForecastTrustCopy(activeAssetId, horizon, activeAssetId === 'btc' ? powerLawStabilitySummary.verdict : undefined, activeAssetId === 'btc' ? reliabilitySummary.coreAssumptions : undefined)} busy={isRefreshing} onHorizon={setHorizon} onConfidence={(value) => setConfidenceLevel(value as keyof typeof CONFIDENCE_Z_SCORES)} onRefresh={handleRunForecast} />
+          <ChartPanel title={activeAsset.chartTitle} subtitle={`${activeAsset.instrumentLabel}. Forecast auto-refreshes when horizon or interval changes.`} range={timeRange} onRange={setTimeRange} isPlaying={isPlaying} busy={isRefreshing} onPlayToggle={isPlaying ? handleStop : handlePlay} settingsTriggerRef={chartSettingsTriggerRef} settingsOpen={chartSettingsOpen} onOpenSettings={() => setChartSettingsOpen(true)} tall={crisisPaneVisible}>
+            <div className="h-full w-full">
               <ForecastChart data={activeDisplayData} showSMA={showSMA} showVolume={showVolume} showModelLine={showModelLine} showScenarios={showScenarios} showFloorLine={showFloorLine} showPeakLine={showPeakLine} showHeatmap={showHeatmap} heatmapData={heatmapData} showBuyZones={showBuyZones} showCycles={showCycles} buyZones={buyZoneSummary?.zones ?? []} timeRange={timeRange} playbackIndex={playbackIndex} mvrvData={mvrvZScoreData} showMVRV={showMVRV} showBitcoinOverlays={canShowBitcoinOverlays} probabilityForecast={adjustedProbabilityForecast} crisisHistory={crisisAssessment?.snapshot.oosHistory ?? null} crisisThresholds={crisisAssessment?.score.deploymentThresholds ?? null} showCrisis={showCrisisIndicator} crisisEventCount={crisisAssessment?.snapshot.events.count} showPastForecasts={showPastForecasts} pastForecasts={pastForecasts} />
-            </motion.div>
+            </div>
           </ChartPanel>
         </div>
 
