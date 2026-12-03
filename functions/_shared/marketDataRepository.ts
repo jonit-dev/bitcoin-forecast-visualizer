@@ -139,11 +139,15 @@ export async function repairRuntimeMarketData(assetId: MarketAssetId, since: str
   if (runtime.continuity.complete && runtime.latestDate >= targetDate) return runtime;
 
   const floor = repairWindowStart(targetDate, MAX_BACKFILL_DAYS);
-  const from = Math.max(Date.parse(`${floor}T00:00:00Z`), Date.parse(`${runtime.latestDate}T00:00:00Z`)) / 1000;
+  const from = Math.max(Date.parse(`${floor}T00:00:00Z`), Date.parse(`${defaultRepairWindow(assetId)}T00:00:00Z`)) / 1000;
+  // Keep one upstream URL per asset and minute, regardless of the caller's since date.
+  const to = Math.floor(now.getTime() / 60_000) * 60;
   try {
     const timeout = AbortSignal.timeout(4_000);
-    const candles = await fetchYahooCandles(MARKET_ASSET_REGISTRY[assetId], from, Math.floor(now.getTime() / 1000), now,
-      (input, init) => fetch(input, { ...init, signal: timeout }), 1);
+    const candles = await fetchYahooCandles(MARKET_ASSET_REGISTRY[assetId], from, to, now, (input, init) => {
+      const options = { ...init, signal: timeout, cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 60, '400-599': 15 } } };
+      return fetch(input, options);
+    }, 1);
     const baseline = mergeMarketRows(loadMarketData(assetId).ohlcv, runtime.rows);
     const knownDates = new Set(baseline.map((row) => row.date));
     const repairs = candles
