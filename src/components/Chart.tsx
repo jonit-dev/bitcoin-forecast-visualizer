@@ -15,7 +15,7 @@ import {
   visibleRangeForTimeRange,
 } from './chart/dataTransforms';
 
-export const ForecastChart = React.memo(function ForecastChart({ data, liveCandle, showSMA, showVolume, showModelLine, showScenarios, showFloorLine, showPeakLine, showHeatmap, heatmapData, showBuyZones = true, showCycles = true, buyZones = [], timeRange, playbackIndex, mvrvData, showMVRV, showBitcoinOverlays = true, showCoreModelLine = false, probabilityForecast, crisisHistory = null, crisisThresholds = null, showCrisis = false, crisisEventCount, showPastForecasts = false, pastForecasts = [] }: ForecastChartProps) {
+export const ForecastChart = React.memo(function ForecastChart({ data, liveCandle, liveCandleIsFresh = true, showSMA, showVolume, showModelLine, showScenarios, showFloorLine, showPeakLine, showHeatmap, heatmapData, showBuyZones = true, showCycles = true, buyZones = [], timeRange, playbackIndex, mvrvData, showMVRV, showBitcoinOverlays = true, showCoreModelLine = false, probabilityForecast, crisisHistory = null, crisisThresholds = null, showCrisis = false, crisisEventCount, showPastForecasts = false, pastForecasts = [] }: ForecastChartProps) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<any>(null);
   const seriesRefs = useRef<ChartSeriesRefs>({ stochasticTraces: [] });
@@ -271,6 +271,7 @@ export const ForecastChart = React.memo(function ForecastChart({ data, liveCandl
 
   const [legendData, setLegendData] = React.useState<LegendData | null>(null);
   const visibleLiveCandle = playbackIndex === null ? liveCandle : undefined;
+  const candleStatus = liveCandleIsFresh ? 'Live candle' : 'Provisional candle';
 
   // Update series data (runs each playback tick)
   useEffect(() => {
@@ -309,7 +310,7 @@ export const ForecastChart = React.memo(function ForecastChart({ data, liveCandl
     seriesRefs.current.peakLine?.setData(seriesData.peakLineData);
 
     if (visibleLiveCandle) {
-      setLegendData({ ...buildLegendFromRow(visibleLiveCandle), isLiveCandle: true });
+      setLegendData({ ...buildLegendFromRow(visibleLiveCandle), candleStatus });
     } else if (seriesData.lastHist) {
       setLegendData(buildLegendFromRow(seriesData.lastHist));
     }
@@ -338,7 +339,7 @@ export const ForecastChart = React.memo(function ForecastChart({ data, liveCandl
     } else if (forecastMarkersRef.current) {
       forecastMarkersRef.current.setMarkers([]);
     }
-  }, [data, playbackIndex, probabilityForecast, showScenarios, showBitcoinOverlays, visibleLiveCandle]);
+  }, [data, playbackIndex, probabilityForecast, showScenarios, showBitcoinOverlays, visibleLiveCandle, candleStatus]);
 
   // Crosshair subscription (only re-subscribes when data changes, not every playback tick)
   useEffect(() => {
@@ -349,7 +350,7 @@ export const ForecastChart = React.memo(function ForecastChart({ data, liveCandl
     const handleCrosshairMove = (param: any) => {
       if (!param.time || param.point.x < 0 || param.point.y < 0) {
         if (visibleLiveCandle) {
-          setLegendData({ ...buildLegendFromRow(visibleLiveCandle), isLiveCandle: true });
+          setLegendData({ ...buildLegendFromRow(visibleLiveCandle), candleStatus });
         } else if (lastHist) {
           setLegendData(buildLegendFromRow(lastHist));
         }
@@ -373,7 +374,7 @@ export const ForecastChart = React.memo(function ForecastChart({ data, liveCandl
             close: candlePoint.close,
             volume: volData ? (volData.rawVolume ?? volData.value) : undefined,
             isForecast: false,
-            isLiveCandle: timeKey(param.time) === visibleLiveCandle?.date,
+            candleStatus: timeKey(param.time) === visibleLiveCandle?.date ? candleStatus : undefined,
           });
         } else if (forecastPoint) {
           const upperData = seriesRefs.current.forecastUpper ? param.seriesData.get(seriesRefs.current.forecastUpper) : null;
@@ -394,7 +395,7 @@ export const ForecastChart = React.memo(function ForecastChart({ data, liveCandl
 
     chart.subscribeCrosshairMove(handleCrosshairMove);
     return () => { chart.unsubscribeCrosshairMove(handleCrosshairMove); };
-  }, [data, visibleLiveCandle]);
+  }, [data, visibleLiveCandle, candleStatus]);
 
   // Load MVRV Z-Score data into the separate indicator chart
   useEffect(() => {

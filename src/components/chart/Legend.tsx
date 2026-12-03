@@ -25,9 +25,9 @@ export function ChartLegend({ data }: ChartLegendProps) {
     <div className="absolute bottom-8 left-3 z-10 pointer-events-none flex flex-wrap gap-x-3 gap-y-1 text-[10px] md:text-xs font-mono bg-zinc-950/50 backdrop-blur-sm p-1.5 rounded border border-white/5">
       <div className="text-zinc-300 font-sans font-medium mr-1">{data.time}</div>
 
-      {data.isLiveCandle && (
+      {data.candleStatus && (
         <div className="bg-cyan-500/20 text-cyan-300 px-1.5 rounded text-[9px] uppercase tracking-wider font-sans font-semibold flex items-center">
-          Live candle
+          {data.candleStatus}
         </div>
       )}
       {data.isForecast && (

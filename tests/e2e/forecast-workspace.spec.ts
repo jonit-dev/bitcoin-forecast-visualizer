@@ -15,6 +15,7 @@ test('refreshes the displayed daily anchor and forecast from newly available can
       : [];
     return route.fulfill({ json: { status: 'current', rows } });
   });
+  await page.clock.install({ time: new Date(`${next}T12:01:00.000Z`) });
   await page.route('**/api/quote?asset=btc', (route) => route.fulfill({ json: {
     asset: 'btc', price: 122456, time: `${next}T12:00:00.000Z`,
     candle: { date: next, open: 120000, high: 124000, low: 119000, close: 122456 },

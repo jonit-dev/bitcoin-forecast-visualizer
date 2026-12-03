@@ -21,7 +21,9 @@ export async function readSpotQuote(db: D1Database, asset: MarketAssetId): Promi
     .first<{ price: number; time: string; candle: string | null }>();
   if (!row) return null;
   const { price, time, candle } = row;
-  return { price, time, ...(candle ? { candle: JSON.parse(candle) as SpotCandle } : {}) };
+  if (!candle) return { price, time };
+  const { date, open, high, low } = JSON.parse(candle) as SpotCandle;
+  return { price, time, candle: { date, open, high: Math.max(high, price), low: Math.min(low, price), close: price } };
 }
 
 export async function fetchSpotQuote(asset: MarketAssetId, fetcher: typeof fetch = fetch): Promise<SpotQuote> {
@@ -61,7 +63,9 @@ export async function refreshSpotQuotes(db: D1Database) {
   const results = await Promise.allSettled(MARKET_ASSET_IDS.map(async (asset) => {
     const { price, time, candle } = await fetchSpotQuote(asset);
     await db.prepare(`INSERT INTO spot_quotes (asset_id, price, time, candle) VALUES (?, ?, ?, ?)
-      ON CONFLICT(asset_id) DO UPDATE SET price = excluded.price, time = excluded.time, candle = excluded.candle
+      ON CONFLICT(asset_id) DO UPDATE SET price = excluded.price, time = excluded.time,
+        candle = CASE WHEN excluded.candle IS NULL AND substr(excluded.time, 1, 10) = substr(spot_quotes.time, 1, 10)
+          THEN spot_quotes.candle ELSE excluded.candle END
       WHERE excluded.time > spot_quotes.time OR (excluded.time = spot_quotes.time AND spot_quotes.candle IS NULL AND excluded.candle IS NOT NULL)`)
       .bind(asset, price, time, candle ? JSON.stringify(candle) : null).run();
   }));

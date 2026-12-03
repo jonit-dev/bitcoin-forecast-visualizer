@@ -17,6 +17,7 @@ export interface ProbabilityForecastSummary {
 export interface ForecastChartProps {
   data: any[];
   liveCandle?: SpotCandle;
+  liveCandleIsFresh?: boolean;
   showSMA: boolean;
   showVolume: boolean;
   showModelLine: boolean;
@@ -68,5 +69,5 @@ export interface LegendData {
   upper?: number;
   lower?: number;
   isForecast: boolean;
-  isLiveCandle?: boolean;
+  candleStatus?: 'Live candle' | 'Provisional candle';
 }
