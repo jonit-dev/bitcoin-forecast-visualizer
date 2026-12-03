@@ -1,15 +1,18 @@
 {
   "metadata": {
-    "fetchedAt": "2026-12-02T12:30:02.455Z",
-    "rowCount": 682,
+    "fetchedAt": "2026-12-03T16:39:09.067Z",
+    "rowCount": 683,
     "firstMonth": "1970-01",
-    "lastMonth": "2026-10",
+    "lastMonth": "2026-11",
     "lastFullAllFourMonth": "2026-10",
     "missingMonths": {
       "cpi": [
-        "2025-10"
+        "2025-10",
+        "2026-11"
       ],
-      "m2": [],
+      "m2": [
+        "2026-11"
+      ],
       "gs10": []
     },
     "sources": {
@@ -19,7 +22,7 @@
       "gs10": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=GS10"
     },
     "csvSha256": {
-      "gold": "f20720f3413b3dd114cd116951516f0fab577ff8c91e102a3a92549582ea9608",
+      "gold": "f2a3b3655a7a9d8016fd777b8574a6a68967e810486d617fd9ffb2f6ea875aa2",
       "cpi": "c9be2d4909ffd28d91f07df5d113151b0fe7ba602144ee6fd453d3bc8426efde",
       "m2": "76f38c370c4d9d14d59a6b1190501d8af5abc073549791b6f3dda424634cfd09",
       "gs10": "8c689104d326b3d239b5cfd4af2c6e6843aee6f8cb50d9476447a0adeaf8157a"
@@ -2603,7 +2606,7 @@
     },
     {
       "ym": "2000-08",
-      "gold": 274.47,
+      "gold": 274,
       "cpi": 172.7,
       "m2": 4820.4,
       "gs10": 5.83
@@ -4805,6 +4808,13 @@
       "cpi": 337.476,
       "m2": 23532.8,
       "gs10": 5.13
+    },
+    {
+      "ym": "2026-11",
+      "gold": 3821,
+      "cpi": null,
+      "m2": null,
+      "gs10": 4.97
     }
   ]
 }
