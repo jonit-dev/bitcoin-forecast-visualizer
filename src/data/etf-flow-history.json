@@ -2,7 +2,7 @@
   "metadata": {
     "source": "Farside Investors Bitcoin ETF Flow - All Data",
     "status": "available",
-    "fetchedAt": "2026-12-03T16:39:06.847Z",
+    "fetchedAt": "2026-12-04T22:03:23.734Z",
     "url": "https://farside.co.uk/bitcoin-etf-flow-all-data/",
     "fields": [
       "totalFlowUSDm",
@@ -23773,10 +23773,42 @@
       "latestSourceDate": "2026-12-03",
       "availableAfter": "2026-12-04T00:00:00.000Z",
       "metrics": {
+        "totalFlowUSDm": -715.6,
+        "totalFlowUSD": -715600000,
+        "cumulativeFlowUSDm": 50004.69999999993,
+        "cumulativeFlowUSD": 50004699999.99993,
+        "fundSumUSDm": -715.5999999999999,
+        "fundFlowsUSDm": {
+          "IBIT": -420.4,
+          "FBTC": -203.6,
+          "BITB": -17.8,
+          "ARKB": -4.8,
+          "BTCO": 0,
+          "EZBC": -3,
+          "BRRR": 0,
+          "HODL": 0,
+          "BTCW": 0,
+          "MSBT": 4.5,
+          "GBTC": -59.4,
+          "BTC": -11.1
+        }
+      },
+      "timing": {
+        "sourceDate": "2026-12-03",
+        "conservativeAvailableAfter": "2026-12-04T00:00:00.000Z"
+      },
+      "missingMetrics": []
+    },
+    {
+      "date": "2026-12-04",
+      "source": "Farside Investors Bitcoin ETF Flow - All Data",
+      "latestSourceDate": "2026-12-04",
+      "availableAfter": "2026-12-05T00:00:00.000Z",
+      "metrics": {
         "totalFlowUSDm": 0,
         "totalFlowUSD": 0,
-        "cumulativeFlowUSDm": 50720.29999999993,
-        "cumulativeFlowUSD": 50720299999.99993,
+        "cumulativeFlowUSDm": 50004.69999999993,
+        "cumulativeFlowUSD": 50004699999.99993,
         "fundSumUSDm": 0,
         "fundFlowsUSDm": {
           "IBIT": 0,
@@ -23794,8 +23826,8 @@
         }
       },
       "timing": {
-        "sourceDate": "2026-12-03",
-        "conservativeAvailableAfter": "2026-12-04T00:00:00.000Z"
+        "sourceDate": "2026-12-04",
+        "conservativeAvailableAfter": "2026-12-05T00:00:00.000Z"
       },
       "missingMetrics": []
     }
