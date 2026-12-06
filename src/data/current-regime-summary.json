@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-05T21:56:11.663Z",
-  "featureDate": "2026-12-04",
+  "generatedAt": "2026-12-06T21:56:47.095Z",
+  "featureDate": "2026-12-05",
   "regime": {
     "probabilities": {
       "accumulation-value": 0.3516483516483516,
@@ -28,12 +28,12 @@
   "derivativesContext": null,
   "networkContext": {
     "source": "CoinMetrics Community API",
-    "sourceDate": "2026-12-03",
-    "transferCount": 959353,
-    "addressBalanceCount": 57269809,
-    "activeAddressShare": 0.015134239403522369,
-    "transfersPerTransaction": 1.9312902875134375,
-    "transferActivityPercentile": 0.8739762660872472,
+    "sourceDate": "2026-12-04",
+    "transferCount": 891237,
+    "addressBalanceCount": 57263435,
+    "activeAddressShare": 0.01543169738245706,
+    "transfersPerTransaction": 2.0702513606366595,
+    "transferActivityPercentile": 0.8108288770053476,
     "networkState": "busy",
     "insight": "Transfer activity is high versus history, so network usage confirms above-normal activity.",
     "status": "context-only"
