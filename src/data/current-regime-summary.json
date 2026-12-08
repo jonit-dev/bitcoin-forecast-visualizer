@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-06T21:56:47.095Z",
-  "featureDate": "2026-12-05",
+  "generatedAt": "2026-12-08T03:35:46.304Z",
+  "featureDate": "2026-12-07",
   "regime": {
     "probabilities": {
       "accumulation-value": 0.3516483516483516,
@@ -21,19 +21,20 @@
     "riskFlag": "two-sided",
     "direction": "both",
     "drivers": [
+      "realized-volatility-jump",
       "large-cycle-drawdown"
     ],
-    "intervalMultiplierAdjustment": 1.08
+    "intervalMultiplierAdjustment": 1.24
   },
   "derivativesContext": null,
   "networkContext": {
     "source": "CoinMetrics Community API",
-    "sourceDate": "2026-12-04",
-    "transferCount": 891237,
-    "addressBalanceCount": 57263435,
-    "activeAddressShare": 0.01543169738245706,
-    "transfersPerTransaction": 2.0702513606366595,
-    "transferActivityPercentile": 0.8108288770053476,
+    "sourceDate": "2026-12-06",
+    "transferCount": 878793,
+    "addressBalanceCount": 57264057,
+    "activeAddressShare": 0.012432650379626438,
+    "transfersPerTransaction": 1.7314310032646838,
+    "transferActivityPercentile": 0.7961911125960575,
     "networkState": "busy",
     "insight": "Transfer activity is high versus history, so network usage confirms above-normal activity.",
     "status": "context-only"
