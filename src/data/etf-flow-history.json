@@ -2,7 +2,7 @@
   "metadata": {
     "source": "Farside Investors Bitcoin ETF Flow - All Data",
     "status": "available",
-    "fetchedAt": "2026-12-09T00:45:47.376Z",
+    "fetchedAt": "2026-12-10T05:06:15.524Z",
     "url": "https://farside.co.uk/bitcoin-etf-flow-all-data/",
     "fields": [
       "totalFlowUSDm",
@@ -23869,14 +23869,14 @@
       "latestSourceDate": "2026-12-08",
       "availableAfter": "2026-12-09T00:00:00.000Z",
       "metrics": {
-        "totalFlowUSDm": -15.9,
-        "totalFlowUSD": -15900000,
-        "cumulativeFlowUSDm": 49667.09999999993,
-        "cumulativeFlowUSD": 49667099999.99993,
-        "fundSumUSDm": -15.9,
+        "totalFlowUSDm": 418.2,
+        "totalFlowUSD": 418200000,
+        "cumulativeFlowUSDm": 50101.19999999993,
+        "cumulativeFlowUSD": 50101199999.99993,
+        "fundSumUSDm": 418.2,
         "fundFlowsUSDm": {
-          "IBIT": 0,
-          "FBTC": 0,
+          "IBIT": 135.9,
+          "FBTC": 298.2,
           "BITB": -1.8,
           "ARKB": 0,
           "BTCO": 0,
@@ -23892,6 +23892,38 @@
       "timing": {
         "sourceDate": "2026-12-08",
         "conservativeAvailableAfter": "2026-12-09T00:00:00.000Z"
+      },
+      "missingMetrics": []
+    },
+    {
+      "date": "2026-12-09",
+      "source": "Farside Investors Bitcoin ETF Flow - All Data",
+      "latestSourceDate": "2026-12-09",
+      "availableAfter": "2026-12-10T00:00:00.000Z",
+      "metrics": {
+        "totalFlowUSDm": 177.1,
+        "totalFlowUSD": 177100000,
+        "cumulativeFlowUSDm": 50278.29999999993,
+        "cumulativeFlowUSD": 50278299999.99993,
+        "fundSumUSDm": 177.10000000000002,
+        "fundFlowsUSDm": {
+          "IBIT": 60.9,
+          "FBTC": 130.1,
+          "BITB": -6.2,
+          "ARKB": 0,
+          "BTCO": 0,
+          "EZBC": 0,
+          "BRRR": 0,
+          "HODL": -3.5,
+          "BTCW": 0,
+          "MSBT": 0,
+          "GBTC": 0,
+          "BTC": -4.2
+        }
+      },
+      "timing": {
+        "sourceDate": "2026-12-09",
+        "conservativeAvailableAfter": "2026-12-10T00:00:00.000Z"
       },
       "missingMetrics": []
     }
