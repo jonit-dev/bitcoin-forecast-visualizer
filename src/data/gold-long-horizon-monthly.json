@@ -1,14 +1,13 @@
 {
   "metadata": {
-    "fetchedAt": "2026-12-10T05:06:17.183Z",
+    "fetchedAt": "2026-12-11T07:10:00.450Z",
     "rowCount": 683,
     "firstMonth": "1970-01",
     "lastMonth": "2026-11",
     "lastFullAllFourMonth": "2026-10",
     "missingMonths": {
       "cpi": [
-        "2025-10",
-        "2026-11"
+        "2025-10"
       ],
       "m2": [
         "2026-11"
@@ -23,7 +22,7 @@
     },
     "csvSha256": {
       "gold": "f2a3b3655a7a9d8016fd777b8574a6a68967e810486d617fd9ffb2f6ea875aa2",
-      "cpi": "c9be2d4909ffd28d91f07df5d113151b0fe7ba602144ee6fd453d3bc8426efde",
+      "cpi": "4e5106a77e46ea483177288858343ee0d4d121dad1db846e6176d6ea50659080",
       "m2": "76f38c370c4d9d14d59a6b1190501d8af5abc073549791b6f3dda424634cfd09",
       "gs10": "8c689104d326b3d239b5cfd4af2c6e6843aee6f8cb50d9476447a0adeaf8157a"
     },
@@ -4812,7 +4811,7 @@
     {
       "ym": "2026-11",
       "gold": 3821,
-      "cpi": null,
+      "cpi": 337.196,
       "m2": null,
       "gs10": 4.97
     }
