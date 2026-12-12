@@ -2,7 +2,7 @@
   "metadata": {
     "source": "Farside Investors Bitcoin ETF Flow - All Data",
     "status": "available",
-    "fetchedAt": "2026-12-11T07:09:58.969Z",
+    "fetchedAt": "2026-12-12T07:06:54.558Z",
     "url": "https://farside.co.uk/bitcoin-etf-flow-all-data/",
     "fields": [
       "totalFlowUSDm",
@@ -23933,19 +23933,19 @@
       "latestSourceDate": "2026-12-10",
       "availableAfter": "2026-12-11T00:00:00.000Z",
       "metrics": {
-        "totalFlowUSDm": -86.3,
-        "totalFlowUSD": -86300000,
-        "cumulativeFlowUSDm": 50191.99999999993,
-        "cumulativeFlowUSD": 50191999999.99992,
-        "fundSumUSDm": -86.30000000000001,
+        "totalFlowUSDm": -40.8,
+        "totalFlowUSD": -40800000,
+        "cumulativeFlowUSDm": 50237.49999999993,
+        "cumulativeFlowUSD": 50237499999.99992,
+        "fundSumUSDm": -40.800000000000004,
         "fundFlowsUSDm": {
-          "IBIT": 0,
+          "IBIT": 40.8,
           "FBTC": -41.2,
           "BITB": -8.7,
           "ARKB": 0,
           "BTCO": 0,
           "EZBC": 5.5,
-          "BRRR": 0,
+          "BRRR": 4.7,
           "HODL": -3.7,
           "BTCW": 0.8,
           "MSBT": -7.7,
@@ -23956,6 +23956,38 @@
       "timing": {
         "sourceDate": "2026-12-10",
         "conservativeAvailableAfter": "2026-12-11T00:00:00.000Z"
+      },
+      "missingMetrics": []
+    },
+    {
+      "date": "2026-12-11",
+      "source": "Farside Investors Bitcoin ETF Flow - All Data",
+      "latestSourceDate": "2026-12-11",
+      "availableAfter": "2026-12-12T00:00:00.000Z",
+      "metrics": {
+        "totalFlowUSDm": -197.2,
+        "totalFlowUSD": -197200000,
+        "cumulativeFlowUSDm": 50040.29999999993,
+        "cumulativeFlowUSD": 50040299999.99993,
+        "fundSumUSDm": -197.2,
+        "fundFlowsUSDm": {
+          "IBIT": -75.8,
+          "FBTC": -121.4,
+          "BITB": 0,
+          "ARKB": 0,
+          "BTCO": 0,
+          "EZBC": 0,
+          "BRRR": 0,
+          "HODL": 0,
+          "BTCW": 0,
+          "MSBT": 0,
+          "GBTC": 0,
+          "BTC": 0
+        }
+      },
+      "timing": {
+        "sourceDate": "2026-12-11",
+        "conservativeAvailableAfter": "2026-12-12T00:00:00.000Z"
       },
       "missingMetrics": []
     }

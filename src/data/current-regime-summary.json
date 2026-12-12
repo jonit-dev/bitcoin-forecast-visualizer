@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-11T07:10:15.959Z",
-  "featureDate": "2026-12-10",
+  "generatedAt": "2026-12-12T07:07:15.029Z",
+  "featureDate": "2026-12-11",
   "regime": {
     "probabilities": {
       "accumulation-value": 0.3516483516483516,
@@ -29,14 +29,14 @@
   "derivativesContext": null,
   "networkContext": {
     "source": "CoinMetrics Community API",
-    "sourceDate": "2026-12-09",
-    "transferCount": 818939,
-    "addressBalanceCount": 57230512,
-    "activeAddressShare": 0.011262366480313857,
-    "transfersPerTransaction": 1.7286092418882293,
-    "transferActivityPercentile": 0.7199866421773251,
-    "networkState": "normal",
-    "insight": "Network usage is near its historical middle range.",
+    "sourceDate": "2026-12-10",
+    "transferCount": 956967,
+    "addressBalanceCount": 57253105,
+    "activeAddressShare": 0.011609186960253072,
+    "transfersPerTransaction": 1.66093966953624,
+    "transferActivityPercentile": 0.8712854757929883,
+    "networkState": "speculative-congestion",
+    "insight": "Transfers are high while active address share is low, which can indicate churn rather than broad demand.",
     "status": "context-only"
   }
 }
