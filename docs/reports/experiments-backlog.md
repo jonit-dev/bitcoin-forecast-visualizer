@@ -2135,6 +2135,87 @@ existing VOO price forecast.
 - **Rerun criteria:** After the H5 cycle ATH is confirmed (~2029–2030), compare halving-anchored vs 1,428-day pivot timing error on that new cycle.
 - **Next better experiment:** Same as the 2026-11-21 1,430-day audit: a frozen, origin-safe cycle-timing challenger scored on new cycles only.
 
+## 2026-12-15 — BTC floor breach and forecast coverage
+
+- **Completed, report only.** Tested whether the December breach was intraday only and whether the chart’s 95% intervals still covered daily closes.
+- **Data and validation.** Used btc-history.json through Nov 20 and Yahoo BTC-USD daily candles from Nov 21 through Dec 14 in memory, with Coinbase BTC-USD as a spot check. Verified 5,995 consecutive UTC days. Replayed the current candle model with data through each origin, using 1.96 times interval sigma for 30 overlapping targets ending Dec 14. Excluded Dec 15.
+- **Results recorded here.** Ten of eleven closes from Dec 4 fell below floorPowerLawPrice. The preceding breach was Oct 19, 2010 under today's formula. Counts below the lower interval were 16/30 at 14 days, 15/30 at 30, 9/30 at 90 and zero at 180 and 365. No upper misses. The Dec 14 close of $45,697 missed the 14-day range ($49,580–$68,463) and fell inside the 180-day range ($37,515–$73,261).
+- **Verdict and follow-up.** Recent short-term downside was underestimated. Overlap and hindsight prevent a long-term calibration verdict. Repeat after 30 more closes and test downside coverage on non-overlapping, prospectively logged intervals. No model or data changes.
+
+## 2026-12-15 — BTC lower boundary after the December breach
+
+- **Completed, both rejected for replacement.** Test whether a slowing log trend with shrinking dispersion (B3) or the shipped secular trend with fitted shrinking dispersion (B6) improves daily downside estimates. Freeze the Nov 24 formulas and grids. Compare against the unchanged floor and the prior 365 closes’ 2.5th percentile.
+- **Protocol before scoring.** Fit annually on Jan 1 using 2011 through the previous Dec 31. Evaluate 2014–2025 daily UTC closes, including 2014–15, 2018 and 2022 separately. Treat 2026 through Dec 14 as a known stress case. Reserve Dec 15–Jan 13 for fresh observation. Use local BTC through Nov 20 and Yahoo BTC-USD thereafter. No runtime data changes.
+- **Gate.** Require ≥5% lower mean log pinball at 2.5% against both baselines, paired circular 90-day block bootstrap (5,000 draws, seed 20261124), positive lower 95% limits and one-sided Holm p < .05 across four contrasts. Require improvement over shipped in two of three past bear episodes and 2026. Report breach counts and 180-day block sensitivity. Shipped constants include hindsight. This test cannot authorize rollout.
+
+### Results and reproducibility
+
+Mean log pinball loss and closes below each floor appear together. Lower loss is better. For a log price gap u = ln(close / floor), the score is 0.025u above the floor and −0.975u below it. This penalizes an excessively low boundary even on days without breaches. The 2.5% level is an evaluation target, not a probability promised by the structural line.
+
+| UTC period | Days | Shipped | Prior year quantile | B3 | B6 |
+|---|---:|---:|---:|---:|---:|
+| 2014–25 | 4383 | .023728 / 0 | .024608 / 156 | .058611 / 480 | .025604 / 0 |
+| 2014–15 | 730 | .029692 / 0 | .025600 / 19 | .232278 / 351 | .031475 / 0 |
+| 2018 | 365 | .036427 / 0 | .043733 / 33 | .036964 / 0 | .032342 / 0 |
+| 2022 | 365 | .017566 / 0 | .020571 / 94 | .054121 / 107 | .028251 / 0 |
+| 2026 through Dec 14 | 348 | .013510 / 10 | .018107 / 77 | .040651 / 108 | .014193 / 3 |
+| Dec 4–14 only | 11 | .053073 / 10 | .208331 / 11 | .471100 / 11 | .009306 / 3 |
+
+- B3 increased historical loss 147.0%, B6 increased it 7.9%. Only B6 won a bear episode (2018). Dec 14 closed at $45,696.64 below all three structural lines ($49,395.88 shipped, $76,116.61 B3, $46,376.60 B6). B6 narrowed the December miss but still lost across 2026. These results do not establish a change in trend growth.
+- Paired 90-day 95% intervals for baseline minus candidate loss against shipped and trailing respectively were [−.07365, −.00422] and [−.07309, −.00296] for B3, [−.00318, −.00061] and [−.00452, .00269] for B6. All four Holm p-values for improvement were 1.0 at both block sizes. At 180 days the B3 interval against shipped crossed zero. Dependence beyond the block length and few bear markets limit inference.
+- Annual fits receive prior years only. Inner selection uses the existing corridor score, so this checks existing alternatives only. The quantile uses completed prior closes. Both shipped and B6 inherit the secular curve’s hindsight. No forecast, API, chart, ledger or shipped data edits. The chart independently forces simulated BTC closes above the floor in projectCandles. This can create a simulated bounce and does not affect the observed closes scored here.
+- Independent review verified gate arithmetic, splits and rejection. All 6 tests passed via `npm test -- src/lib/__tests__/btcStructuralBands.test.ts`. Research only, no production backtest gate run.
+- **Rerun and next test.** A local user timer `btc-floor-20261215.timer` checks completed Yahoo closes at 01:15 UTC, Dec 16 through Jan 14, using frozen Dec 15–Jan 13 floor values (2026 fits held through January). Review with `journalctl --user -u btc-floor-20261215.service`. A 30-day cluster is descriptive. Next compare lower-tail-specific fits on fresh, disjoint windows before considering a replacement.
+- **Artifact.** This entry includes the replay. Use checkout `992613e5d5c50ede5cc7fe7739f0ec6b242c35db` for local inputs. The extension contains the 24 consecutive completed [Yahoo BTC-USD closes](https://finance.yahoo.com/quote/BTC-USD/history/) rounded to cents. Run the block from the repository root with `node_modules/.bin/tsx -e` passing the block as one argument.
+
+<!-- btc-floor-replay -->
+```ts
+import assert from 'node:assert/strict'
+import hist from './src/data/btc-history.json'
+import {floorPowerLawPrice} from './src/lib/powerLaw'
+import {addUtcDaysStr,utcDaysSinceGenesis,empiricalQuantile,fitStructuralBandArm,pinballLossLog,circularBlockBootstrapMeanDiff,holmAdjust} from './src/lib/btcStructuralBands'
+const extra=[60094.09,61161.91,61210.98,59747.77,60378.20,60494.71,59866.37,59321.42,59959.48,59535.66,59621.58,58867.99,52760.89,45358.29,43018.34,46408.95,47403.43,47297.52,50420.13,46876.63,46930.45,47602.06,47585.77,45696.64]
+const data=[...hist.filter(r=>r.date<='2026-11-20'),...extra.map((close,i)=>({date:addUtcDaysStr('2026-11-21',i),close}))]
+data.forEach(({date,close},i)=>assert(close>0&&date===addUtcDaysStr('2010-07-17',i)))
+const scores=[]
+for(let y=2014;y<=2026;y++){
+  const end=(y-1)+'-12-31'
+  const fits=['B3_stretched_log_decay','B6_shipped_base_anchored'].map(id=>
+    fitStructuralBandArm(id,hist.filter(r=>r.date<=end),{trainStartDate:'2011-01-01',trainEndDate:end}))
+  data.forEach(({date,close},i)=>{
+    if(!date.startsWith(String(y)))return
+    const t=utcDaysSinceGenesis(date)
+    const f=[floorPowerLawPrice(t),empiricalQuantile(data.slice(i-365,i).map(r=>r.close),.025),...fits.map(m=>m.evaluate(t).floor)]
+    assert(f.every(x=>x>0&&Number.isFinite(x)))
+    scores.push({date,f,close,l:f.map(x=>pinballLossLog(x,close,.025))})
+  })
+}
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length
+assert.equal(scores.length,4731)
+for(const [start,end] of [['2014','2026'],['2014','2016'],['2018','2019'],['2022','2023'],['2026','2027'],['2026-12-04','2027']]){
+  const a=scores.filter(r=>r.date>=start&&r.date<end)
+  console.log(start,end,a.length,[0,1,2,3].map(j=>[mean(a.map(r=>r.l[j])).toFixed(6),a.filter(r=>r.close<r.f[j]).length]))
+  if(a.length!==4383)continue
+  for(const block of [90,180]){
+    const tests=[2,3].flatMap(j=>[0,1].map(k=>circularBlockBootstrapMeanDiff(a.map(r=>r.l[k]-r.l[j]),block)))
+    console.log(tests,holmAdjust(tests.map(s=>s.pOneSided)))
+  }
+}
+console.log(scores.at(-1))
+```
+
+## 2026-12-15 — Cross-asset forecast audit and historical return blend
+
+- **Completed, rejected for rollout.** Can a fixed 50% blend with empirical returns reduce interval errors across BTC, GLD and VOO? Use each Friday close from 2019 through Nov 20, 2026. Match each 7/14/30/90/180/365 calendar-day target to the last close on or before it through Dec 14. Use the preceding 1,095 days of completed matching-horizon returns at each origin, pooling all sessions by return end date. Blend q10 and q90 in log space. Compare with production and pure empirical ranges. No fit or tuning. Compare mean absolute log errors of forecast medians against unchanged price and Brier scores against 50% separately.
+- **Screen.** Require ≥5% lower mean 80% log interval score versus both controls with positive paired 95% block-bootstrap limits, Holm one-sided p < .05 across 36 comparisons, gains in 2019–21 and 2022+ and coverage 75–85%. Block length max(8, ceil(horizon/7)) Friday observations, 5,000 draws, seed 20261124. Review post-Aug 14, 2026 origins separately. For 2/5/10 years inspect descriptive accuracy only, using Fridays since 2015 with at least 1,000 rows. Historical fitted artifacts preclude promotion. Reserve origins from Dec 15 forward for independent confirmation.
+
+### Follow-up registered after seeing the first screen
+
+- **Completed, exploratory, rejected.** Instead of moving the center, widen only when the last 104 matured Friday forecasts have missed too often. Multiply both log half-widths by max(1, empirical 80th percentile of absolute log error divided by the corresponding original half-width). Only outcomes with calendar target strictly before the origin qualify. Keep the same dates, 18 short-horizon cells, comparisons and gate, with extra warm-up from 2015. Account for both screens together using Holm across 72 tests. Do not tune against December. Verify the original results again in the same replay.
+
+- **Result and artifact.** [Full audit and executable replay](results/cross-asset-audit-2026-12-15.md). Local histories through Nov 20 plus Yahoo target closes through Dec 14 in memory. Across 18 asset/horizon pairs per screen, no candidate passed. VOO 180-day blending improved scores 12.3% versus production and 9.2% versus empirical ranges, but Holm p = .403 and 1.000 jointly. BTC 90-day widening raised coverage from 66.4% to 77.9% but worsened score 1.2% in 2022+. No production changes.
+- **Rerun and next experiments.** Use historical refits and new forecasts recorded before outcomes from December 15. Check asymmetric BTC downside adjustments and reduced GLD/VOO directional drift on fresh data. Do not treat overlapping post-training results as independent.
+
 ## 2026-12-15 — Five forecast tests across BTC, GLD and VOO
 
 **Completed, research only.** Use the versioned histories at 2fd4326 and existing forecast functions, with no new data feeds. Friday origins from 2019 (2015 for long horizons), ≥1,000 prior rows, through Nov 20, 2026. Use only closes available at each origin, lagged VIX for VOO and last session on or before each matured calendar target. Use earlier Fridays from 2015 for warm-up. Treat December as known stress, historical artifacts as hindsight and future origins as the only fresh test.

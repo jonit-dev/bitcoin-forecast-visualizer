@@ -1,5 +1,7 @@
 # Bitcoin Forecast Model Reliability Assessment
 
+> **December 15 update** · See the [floor breach and forecast review](forecast-review-2026-12-15.md) for the latest evidence, including the limits of simulated rebounds.
+
 Date: 2026-06-05  
 Dataset reviewed: `src/data/btc-history.json` through 2026-06-04, `src/data/mvrv-history.json` through 2026-06-04  
 Scope: project code, cached data, model scripts, and public data-source options.
