@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T07:02:52.453Z",
+  "generatedAt": "2026-12-16T22:16:54.110Z",
   "sources": {
     "btc": {
       "status": "fresh",
@@ -39,8 +39,8 @@
     },
     "etf": {
       "status": "available",
-      "latestDate": "2026-12-15",
-      "lagDays": 1,
+      "latestDate": "2026-12-16",
+      "lagDays": 0,
       "required": false
     },
     "macro": {
@@ -57,8 +57,8 @@
     },
     "cot": {
       "status": "available",
-      "latestDate": "2026-12-08",
-      "lagDays": 8,
+      "latestDate": "2026-12-14",
+      "lagDays": 2,
       "required": false
     }
   }
