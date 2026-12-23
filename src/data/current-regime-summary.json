@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-22T20:28:09.689Z",
-  "featureDate": "2026-12-21",
+  "generatedAt": "2026-12-23T20:00:18.986Z",
+  "featureDate": "2026-12-22",
   "regime": {
     "probabilities": {
       "accumulation-value": 0.3516483516483516,
@@ -26,17 +26,28 @@
     ],
     "intervalMultiplierAdjustment": 1.24
   },
-  "derivativesContext": null,
+  "derivativesContext": {
+    "source": "Binance USD-M Futures public REST",
+    "sourceDate": "2026-12-21",
+    "openInterestUSD": 5171703224.5687,
+    "openInterestToMarketCap": 0.005714493618252828,
+    "fundingRateDailySum": 0.00010718000000000001,
+    "fundingRateDailyAvg": 0.00003572666666666667,
+    "leverageState": "crowded",
+    "fundingState": "neutral",
+    "insight": "Open interest is elevated, but funding is not chasing price right now.",
+    "status": "context-only"
+  },
   "networkContext": {
     "source": "CoinMetrics Community API",
-    "sourceDate": "2026-12-20",
-    "transferCount": 955744,
-    "addressBalanceCount": 57147443,
-    "activeAddressShare": 0.009100232183616684,
-    "transfersPerTransaction": 1.417189358149687,
-    "transferActivityPercentile": 0.8703333333333333,
-    "networkState": "speculative-congestion",
-    "insight": "Transfers are high while active address share is low, which can indicate churn rather than broad demand.",
+    "sourceDate": "2026-12-21",
+    "transferCount": 875708,
+    "addressBalanceCount": 57141443,
+    "activeAddressShare": 0.010569246562429304,
+    "transfersPerTransaction": 1.5706893428347481,
+    "transferActivityPercentile": 0.791868021996334,
+    "networkState": "busy",
+    "insight": "Transfer activity is high versus history, so network usage confirms above-normal activity.",
     "status": "context-only"
   }
 }
