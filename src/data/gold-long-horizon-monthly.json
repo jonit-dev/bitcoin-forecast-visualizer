@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "fetchedAt": "2026-12-25T19:52:23.153Z",
+    "fetchedAt": "2026-12-26T18:55:49.345Z",
     "rowCount": 683,
     "firstMonth": "1970-01",
     "lastMonth": "2026-11",
@@ -19,7 +19,7 @@
       "gs10": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=GS10"
     },
     "csvSha256": {
-      "gold": "f2a3b3655a7a9d8016fd777b8574a6a68967e810486d617fd9ffb2f6ea875aa2",
+      "gold": "0b66dff5a23699571989e278d27f26fadaf885c4aa869aae67acd94cc85228ba",
       "cpi": "4e5106a77e46ea483177288858343ee0d4d121dad1db846e6176d6ea50659080",
       "m2": "ae3e15b5901437f541a9403c226932d835c1feaa30c675141ea559e8bb0552b9",
       "gs10": "8c689104d326b3d239b5cfd4af2c6e6843aee6f8cb50d9476447a0adeaf8157a"
