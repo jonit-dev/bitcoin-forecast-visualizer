@@ -1,64 +1,64 @@
 {
-  "generatedAt": "2026-12-26T18:56:05.071Z",
+  "generatedAt": "2026-12-27T18:54:34.787Z",
   "sources": {
     "btc": {
       "status": "fresh",
       "latestDate": "2026-12-25",
-      "lagDays": 1,
+      "lagDays": 2,
       "required": true
     },
     "mvrv": {
       "status": "fresh",
-      "latestDate": "2026-12-25",
+      "latestDate": "2026-12-26",
       "lagDays": 1,
       "required": true
     },
     "onchain": {
       "status": "fresh",
-      "latestDate": "2026-12-25",
+      "latestDate": "2026-12-26",
       "lagDays": 1,
       "required": true
     },
     "features": {
       "status": "fresh",
       "latestDate": "2026-12-25",
-      "lagDays": 1,
+      "lagDays": 2,
       "required": true
     },
     "derivatives": {
       "status": "available",
       "latestDate": "2026-12-22",
-      "lagDays": 4,
+      "lagDays": 5,
       "required": false
     },
     "stablecoins": {
       "status": "available",
-      "latestDate": "2026-12-26",
+      "latestDate": "2026-12-27",
       "lagDays": 0,
       "required": false
     },
     "etf": {
       "status": "available",
       "latestDate": "2026-12-16",
-      "lagDays": 10,
+      "lagDays": 11,
       "required": false
     },
     "macro": {
       "status": "available",
       "latestDate": "2026-11-20",
-      "lagDays": 36,
+      "lagDays": 37,
       "required": false
     },
     "sentiment": {
       "status": "available",
-      "latestDate": "2026-12-26",
+      "latestDate": "2026-12-27",
       "lagDays": 0,
       "required": false
     },
     "cot": {
       "status": "available",
       "latestDate": "2026-12-21",
-      "lagDays": 5,
+      "lagDays": 6,
       "required": false
     }
   }
